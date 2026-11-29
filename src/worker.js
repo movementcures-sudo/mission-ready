@@ -1,5 +1,6 @@
-// Mission Ready sync API (Cloudflare Pages Function).
-// Storage: one KV namespace bound as KV. Secrets: MAC_TOKEN and DAD_TOKEN (environment variables).
+// Measured: Cloudflare Worker. Serves the app from ./public (static assets) and the sync API under /api.
+// Storage: KV namespace bound as KV. Secrets: MAC_TOKEN and DAD_TOKEN.
+//   GET  /api/whoami              -> { role: "mac" | "dad" }
 //   GET  /api/docs/son            list Mac's documents   (Mac or Dad)
 //   GET  /api/docs/parent         list Dad's documents   (Mac or Dad)
 //   PUT  /api/docs/son/<id>       write Mac's document   (Mac or Dad)
@@ -11,7 +12,7 @@ function safeEq(a, b) {
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
-export function roleOf(request, env) {
+function roleOf(request, env) {
   const t = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (safeEq(t, env.DAD_TOKEN)) return 'dad';
   if (safeEq(t, env.MAC_TOKEN)) return 'mac';
@@ -20,15 +21,16 @@ export function roleOf(request, env) {
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-export async function onRequest({ request, env, params }) {
+async function api(request, env, url) {
   const role = roleOf(request, env);
   if (!role) return json({ error: 'unauthorized' }, 401);
+  if (url.pathname === '/api/whoami') return json({ role });
   if (!env.KV) return json({ error: 'KV binding missing' }, 500);
 
-  const parts = Array.isArray(params.path) ? params.path : params.path ? [params.path] : [];
+  const parts = url.pathname.replace(/^\/api\/docs\/?/, '').split('/').filter(Boolean);
   const coll = parts[0];
   const id = parts[1];
-  if (coll !== 'son' && coll !== 'parent') return json({ error: 'not found' }, 404);
+  if (!url.pathname.startsWith('/api/docs') || (coll !== 'son' && coll !== 'parent')) return json({ error: 'not found' }, 404);
 
   if (request.method === 'GET' && !id) {
     const out = [];
@@ -62,3 +64,11 @@ export async function onRequest({ request, env, params }) {
 
   return json({ error: 'method not allowed' }, 405);
 }
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/')) return api(request, env, url);
+    return env.ASSETS.fetch(request);
+  },
+};
