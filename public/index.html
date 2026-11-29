@@ -1025,7 +1025,7 @@ function viewParent(){
   '<div class="lbl">Daily checklist (he sees these every day)</div>'+checkItems().map(function(it,i){return '<div class="row"><input type="text" data-in="chkText" data-i="'+i+'" value="'+esc(it.t)+'" aria-label="Checklist item '+(i+1)+'">'+(it.metric?'<span class="pill" title="Feeds a scorecard measure">'+({am:'AM',plan:'Plan',pm:'PM'})[it.metric]+'</span>':'<button class="iconbtn" data-act="chkDel" data-i="'+i+'" aria-label="Remove item">'+ico('minus')+'</button>')+'</div>';}).join('')+
   '<button class="btn ghost sm" data-act="chkAdd">'+ico('plus')+' Add checklist item</button>'+
   '<div class="lbl">On-time targets by stage (%)</div>'+stages().map(function(s,i){return '<div class="row between"><span class="small">'+esc(s.label)+'</span><input type="number" style="width:90px" min="0" max="100" data-in="stageOt" data-i="'+i+'" value="'+s.ot+'" aria-label="On-time target for '+esc(s.label)+'"></div>';}).join('')+
-  '<button class="btn ghost" data-act="exportData">Back up all data (copy)</button>';
+  '<button class="btn ghost" data-act="exportData">Back up all data (copy)</button><button class="btn ghost" data-act="refreshApp">Update app (get latest version)</button>';
   if(!remoteDb)h+='<div class="switch"><span class="small">Show this tab on this phone</span><button data-act="parentForce" aria-pressed="'+!!LS.get('parentForce')+'" aria-label="Force parent view"></button></div>';
  }
  h+='</section>';
@@ -1071,7 +1071,7 @@ var A={
  me:function(){
   openSheet('<h2>Me</h2><div class="field"><label for="mn">My name</label><input type="text" id="mn" value="'+esc(S.core.name)+'"></div><button class="btn" id="mns">Save name</button>'+
    '<p class="small muted">Sync status: <b>'+({synced:'Synced to the shared app',saving:'Saving',local:'Saved on this phone only',error:'Problem syncing'})[ui.sync]+'</b>'+(ui.sync==='local'?'. Open the invite link Dad sent you so he can see your progress.':'')+(ui.syncErr?'<br>'+esc(ui.syncErr):'')+'</p>'+
-   (ui.sync==='local'?'<div class="field"><label for="cc">Invite link or code from Dad</label><input type="text" id="cc" placeholder="Paste here"></div><button class="btn" id="ccb">Connect</button>':'')+'<button class="btn ghost" data-act="copyWeek" data-wk="'+mondayOf(todayStr())+'">Copy my week to send to Dad</button><button class="btn ghost" data-act="exportData">Back up my data (copy)</button><button class="btn ghost" data-act="closeSheet">Close</button>',
+   (ui.sync==='local'?'<div class="field"><label for="cc">Invite link or code from Dad</label><input type="text" id="cc" placeholder="Paste here"></div><button class="btn" id="ccb">Connect</button>':'')+'<button class="btn ghost" data-act="copyWeek" data-wk="'+mondayOf(todayStr())+'">Copy my week to send to Dad</button><button class="btn ghost" data-act="exportData">Back up my data (copy)</button><button class="btn ghost" data-act="refreshApp">Update app (get latest version)</button><button class="btn ghost" data-act="closeSheet">Close</button>',
    function(b){var cb=b.querySelector('#ccb');if(cb)cb.addEventListener('click',function(){connectCode(b.querySelector('#cc').value);});b.querySelector('#mns').addEventListener('click',function(){if(!sonWrite())return;S.core.name=b.querySelector('#mn').value.trim();touch('core');closeSheet();});});
  },
  backToday:function(){ui.date=null;render();},
@@ -1136,6 +1136,14 @@ var A={
  runOnboard:function(){ui.runOb=true;ob.sel=null;render();},
  chkAdd:function(){if(!isParent)return;S.cfg.check=clone(checkItems());S.cfg.check.push({id:'c'+uid(),t:'New checklist item',s:''});touch('cfg');render();},
  chkDel:function(el){if(!isParent)return;S.cfg.check=clone(checkItems());S.cfg.check.splice(+el.dataset.i,1);touch('cfg');render();},
+ refreshApp:function(el){
+  if(el)el.textContent='Updating…';
+  var done=function(){var u=location.pathname+'?v='+Date.now()+location.hash;location.replace(u);};
+  var p=[];
+  try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));}catch(e){}
+  try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}catch(e){}
+  Promise.all(p).then(done,done);setTimeout(done,3000);
+ },
  exportData:function(){copyText(JSON.stringify({core:S.core,cfg:S.cfg,logs:S.logs}));},
  obPick:function(el){ob.sel[el.dataset.key]=ob.sel[el.dataset.key]?0:1;var n=$('#obn'),b=$('#obb'),nv=n&&n.value,bv=b&&b.value;render();if(nv!=null)$('#obn').value=nv;if(bv!=null)$('#obb').value=bv;},
  obStart:function(){
