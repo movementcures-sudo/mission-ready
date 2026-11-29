@@ -1,17 +1,17 @@
 # Measured
 
-Installable mission-prep web app for Mac, with a Dad admin view. One Cloudflare Worker serves the app (`public/`) and the sync API (`src/worker.js`). Data lives in one KV namespace. No accounts for Mac: access is by private invite link.
+Installable mission-prep web app for Mac, with a Dad admin view. Cloudflare Pages serves the app (`public/`) and the sync API (`public/_worker.js`). Data lives in one KV namespace. No accounts for Mac: access is by private invite link.
 
-## Cloudflare setup (one time)
-Workers & Pages > Create > Import a repository > pick this repo. Name the project `measured-app`. Build command: none. Deploy command: `npx wrangler deploy`. Save and deploy.
+## Cloudflare setup (same as the library app)
+Workers & Pages > Create > Pages tab ("Looking to deploy Pages? Get started") > Connect to Git > pick this repo. Project name `measured-app`. Framework preset: None. Build command: empty. Build output directory: `public`. Save and Deploy.
 
-Everything else is declared in `wrangler.toml`: static assets, the `KV` namespace binding, and the two invite tokens (`MAC_TOKEN`, `DAD_TOKEN`). No dashboard settings are needed. Keep this repo private.
+Everything else is declared in `wrangler.toml`: the `KV` namespace binding and the two invite tokens (`MAC_TOKEN`, `DAD_TOKEN`). No dashboard settings are needed. Keep this repo private.
 
 ## Invite links
-- Mac: `https://measured-app.<your-subdomain>.workers.dev/?k=<MAC_TOKEN>`
-- Dad: `https://measured-app.<your-subdomain>.workers.dev/?k=<DAD_TOKEN>`
+- Mac: `https://measured-app.pages.dev/?k=<MAC_TOKEN>`
+- Dad: `https://measured-app.pages.dev/?k=<DAD_TOKEN>`
 
-Opening a link stores the token on that phone. Then Share > Add to Home Screen (iPhone Safari) or Install app (Android Chrome). To revoke a link, change the token in Cloudflare and send the new link.
+Opening a link stores the token on that phone. Then Share > Add to Home Screen (iPhone Safari) or Install app (Android Chrome). To revoke a link, change its token in `wrangler.toml`, push, and send the new link.
 
 ## What the API enforces
 - Mac token: read everything, write only Mac's data (`son/*`).

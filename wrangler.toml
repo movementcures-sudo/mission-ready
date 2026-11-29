@@ -1,12 +1,6 @@
 name = "measured-app"
-main = "src/worker.js"
+pages_build_output_dir = "public"
 compatibility_date = "2026-11-01"
-workers_dev = true
-
-[assets]
-directory = "./public"
-binding = "ASSETS"
-run_worker_first = true
 
 # Sync storage.
 [[kv_namespaces]]
