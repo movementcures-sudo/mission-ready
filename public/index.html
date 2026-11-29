@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Measured</title>
+<link rel="manifest" id="manifestLink" href="manifest.webmanifest">
+<meta name="theme-color" content="#0F1B33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Measured">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: phone-first column. Black name-tag header, five area colors, bottom tab bar. */
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --surface2:#E9EDF5; --ink:#0F1B33; --muted:#586379; --line:#D6DCE8;
+  --brass:#9A6B14; --good:#1E7B4F; --warn:#B45309; --bad:#B23A2B;
+  --c-spiritual:#4F46A5; --c-physical:#1E8A52; --c-educational:#0B84AA; --c-financial:#B7791F; --c-relationships:#B83B5E;
+  --f-display:'Bricolage Grotesque','Avenir Next',system-ui,sans-serif;
+  --f-body:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1220; --surface:#131C2E; --surface2:#1B2740; --ink:#E8EDF7; --muted:#9AA7BF; --line:#26334E;
+    --brass:#D9A441; --good:#4CC38A; --warn:#F0A04B; --bad:#F27A6A;
+    --c-spiritual:#8077E6; --c-physical:#2FA56C; --c-educational:#2D8FD0; --c-financial:#B97E1C; --c-relationships:#E0587F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1220; --surface:#131C2E; --surface2:#1B2740; --ink:#E8EDF7; --muted:#9AA7BF; --line:#26334E;
+  --brass:#D9A441; --good:#4CC38A; --warn:#F0A04B; --bad:#F27A6A;
+  --c-spiritual:#8077E6; --c-physical:#2FA56C; --c-educational:#2D8FD0; --c-financial:#B97E1C; --c-relationships:#E0587F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 var(--f-body);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:800}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px;border-radius:8px}
+#app{max-width:560px;margin:0 auto;min-height:100vh;position:relative}
+.top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tag{display:flex;flex-direction:column;align-items:flex-start;border:0;border-radius:6px;background:#111;color:#fff;padding:5px 12px 6px;min-width:112px;text-align:left;box-shadow:inset 0 0 0 1px #3a3a3a}
+.tag-k{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#cfcfcf}
+.tag-n{font-family:var(--f-display);font-weight:800;font-size:17px;line-height:1.1}
+.top-r{display:flex;align-items:center;gap:12px}
+.count{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
+.count b{font-family:var(--f-display);font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.count span{font-size:11px;color:var(--muted)}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);max-width:88px;line-height:1.1}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.sync.synced i{background:var(--good)}.sync.saving i{background:var(--brass)}.sync.error i{background:var(--bad)}
+main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;min-width:0;border:0;background:none;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:600}
+nav.tabs button[aria-current="page"]{color:var(--ink)}
+nav.tabs button[aria-current="page"] .ico{stroke:var(--brass)}
+nav.tabs button[aria-current="page"]::after{content:"";width:18px;height:3px;border-radius:2px;background:var(--brass)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card.flat{background:transparent;border-style:dashed}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.hero{display:flex;gap:16px;align-items:center}
+.hero-t{display:flex;flex-direction:column;gap:3px}
+.hero-t .big{font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1.1}
+.ringwrap{position:relative;width:92px;height:92px;flex:none}
+.ringwrap svg{width:92px;height:92px;transform:rotate(-90deg)}
+.ringwrap .rv{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:22px}
+.btn{border:0;border-radius:12px;padding:11px 16px;background:var(--ink);color:var(--bg);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.brass{background:var(--brass);color:#fff}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:14px;border-radius:10px}
+.btn.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)}
+.btn[disabled]{opacity:.4;cursor:default}
+.iconbtn{border:0;background:var(--surface2);color:var(--ink);border-radius:10px;width:40px;height:40px;display:grid;place-items:center;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:999px;padding:7px 12px;background:var(--surface2);font-size:14px;font-weight:600;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c,var(--muted));flex:none}
+.area-h{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:700}
+.area-h .pc{margin-left:auto;font-family:var(--f-body);font-weight:600;font-size:13px;color:var(--muted)}
+.goal{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--c,var(--muted)) 9%,var(--surface));min-height:56px}
+.goal+.goal{margin-top:8px}
+.g-t{font-weight:600;line-height:1.25}
+.g-s{font-size:13px;color:var(--muted)}
+.chk{width:34px;height:34px;border-radius:50%;border:2px solid var(--c,var(--muted));background:var(--surface);display:grid;place-items:center;color:transparent;padding:0}
+.chk .ico{width:18px;height:18px;stroke-width:3}
+.chk.on{background:var(--c,var(--ink));color:#fff;border-color:var(--c,var(--ink))}
+.chk.add{color:var(--c,var(--ink))}
+.chk.add .ico{stroke-width:2.6}
+.chk.big{--c:var(--ink)}
+.meter{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;border-radius:3px;background:var(--c,var(--ink))}
+.step{display:flex;align-items:center;gap:6px}
+.step button.sq{width:34px;height:34px;border-radius:9px;border:0;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;padding:0}
+.step .v{min-width:34px;text-align:center;font-weight:700;border:0;background:none;font-variant-numeric:tabular-nums;font-size:16px;padding:6px 2px}
+.check-row{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;min-height:56px}
+.check-row:first-of-type{border-top:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-size:13px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea{resize:vertical;min-height:72px}
+.top3{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.top3+.top3{margin-top:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-family:var(--f-display);font-size:28px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:grid;grid-template-columns:104px 1fr 44px;gap:10px;align-items:center;font-size:14px}
+.bar-row .tr{height:12px;border-radius:6px;background:var(--surface2);overflow:hidden}
+.bar-row .tr i{display:block;height:100%;border-radius:6px;background:var(--c)}
+.bar-row .pv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface2);padding:3px;border-radius:11px}
+.seg button{border:0;background:none;border-radius:8px;padding:8px 2px;font-size:13px;font-weight:600;min-height:38px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.seg button[aria-pressed="true"].l0{color:var(--bad)}
+.seg button[aria-pressed="true"].l1{color:var(--warn)}
+.seg button[aria-pressed="true"].l2{color:var(--good)}
+.skill{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.skill:first-of-type{border-top:0}
+.acc{border:0;background:none;width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:0;font-family:var(--f-display);font-weight:700;font-size:16px}
+.acc .grow{flex:1}
+.acc .cnt{font-family:var(--f-body);font-size:13px;color:var(--muted);font-weight:600}
+.gridrow{display:flex;gap:6px;margin-top:8px}
+.gcell{flex:1;min-width:0;height:36px;border-radius:9px;border:0;background:var(--surface2);color:var(--muted);font-size:12px;font-weight:700;padding:0;position:relative}
+.gcell.on{background:var(--c);color:#fff}
+.gcell.today{box-shadow:0 0 0 2px var(--ink)}
+.gcell[disabled]{opacity:.35}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.heat .hd{font-size:11px;color:var(--muted);text-align:center}
+.heat .hc{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font-size:12px;background:var(--surface2);color:var(--muted);font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:999px;font-size:11px;font-weight:700;padding:2px 8px;background:var(--surface2);color:var(--muted);letter-spacing:.02em}
+.pill.dad{background:var(--brass);color:#fff}
+.pill.good{background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 18%,var(--surface));color:var(--warn)}
+.note{border-left:4px solid var(--brass);background:color-mix(in srgb,var(--brass) 10%,var(--surface));border-radius:8px;padding:10px 12px}
+.banner{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.banner .btn{background:var(--bg);color:var(--ink)}
+.sheet{position:fixed;inset:0;z-index:50;display:none}
+.sheet.open{display:block}
+.sheet-bg{position:absolute;inset:0;background:rgba(5,10,20,.55)}
+.sheet-card{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:90%;overflow:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90%;text-align:center}
+.switch{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.switch button{width:50px;height:30px;border-radius:15px;border:0;background:var(--surface2);position:relative;padding:0;flex:none}
+.switch button::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .15s}
+.switch button[aria-pressed="true"]{background:var(--good)}
+.switch button[aria-pressed="true"]::after{transform:translateX(20px)}
+.ob{padding:calc(24px + env(safe-area-inset-top)) 16px 40px;display:flex;flex-direction:column;gap:16px}
+.title{display:flex;flex-direction:column;gap:18px;padding:8px 0 6px}
+.wm{font-family:var(--f-display);font-weight:800;font-size:46px;letter-spacing:-.03em;line-height:1}
+.quote{margin:0;border-left:4px solid var(--brass);padding:2px 0 2px 14px}
+.quote p{font-size:19px;line-height:1.4;font-weight:500;text-wrap:pretty}
+.quote footer{margin-top:8px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.ob h1{font-size:30px;font-weight:800;line-height:1.05}
+.pick{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;border:0;background:color-mix(in srgb,var(--c) 9%,var(--surface));border-radius:12px;padding:10px;width:100%;min-height:48px}
+.pick+.pick{margin-top:6px}
+.pick .box{width:24px;height:24px;border-radius:7px;border:2px solid var(--c);display:grid;place-items:center;color:transparent}
+.pick[aria-pressed="true"] .box{background:var(--c);color:#fff}
+.pick .box .ico{width:16px;height:16px;stroke-width:3}
+.tmr{display:flex;align-items:center;gap:12px}
+.tmr .t{font-family:var(--f-display);font-weight:800;font-size:34px;font-variant-numeric:tabular-nums}
+svg.chart text{fill:var(--muted);font-size:10px;font-family:var(--f-body)}
+svg.chart .gl{stroke:var(--line);stroke-width:1}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="sheet" id="sheet" aria-hidden="true"><div class="sheet-bg" data-act="closeSheet"></div><div class="sheet-card" role="dialog" aria-modal="true"><div id="sheetBody"></div></div></div>
+<div id="toastHost"></div>
+<noscript>This app needs JavaScript.</noscript>
+<script>
+'use strict';
+/* ============================================================
+   DATA: content taken from the Mission Ready workbook (original source document)
+   ============================================================ */
+var AREAS=[
+ {k:'spiritual',n:'Spiritual'},{k:'physical',n:'Physical'},{k:'educational',n:'Educational'},
+ {k:'financial',n:'Financial'},{k:'relationships',n:'Relationships'}];
+var PMG=['Fulfill Your Missionary Purpose','Search the Scriptures and Put on the Armor of God','Study and Teach the Gospel of Jesus Christ','Seek and Rely on the Spirit','Use the Power of the Book of Mormon','Seek Christlike Attributes','Learn Your Mission Language','Accomplish the Work through Goals and Plans','Find People to Teach','Teach to Build Faith in Jesus Christ','Help People Make and Keep Commitments','Help People Prepare for Baptism and Confirmation','Unite with Leaders and Members to Establish the Church'];
+var BOM_TOTAL=239;
+var PRESETS={
+ spiritual:[
+  {title:'Personal prayer, morning and evening',kind:'daily',pre:1},
+  {title:'Read the Book of Mormon',kind:'amount',target:7,unit:'chapters',step:1,special:'bom',pre:1},
+  {title:'Study Preach My Gospel (chapter of the week)',kind:'times',target:1,special:'pmg',pre:1},
+  {title:'Scripture study / Come, Follow Me',kind:'times',target:5,pre:1},
+  {title:'Write down a spiritual impression',kind:'times',target:3},
+  {title:'Practice sharing a 2-minute testimony',kind:'times',target:2}],
+ physical:[
+  {title:'Exercise 30+ minutes',kind:'times',target:4,pre:1},
+  {title:'Walk to build endurance',kind:'times',target:3},
+  {title:'Lights out on time',kind:'daily',pre:1},
+  {title:'Cook a balanced meal',kind:'times',target:2},
+  {title:'Drink water, skip sugary drinks',kind:'daily'}],
+ educational:[
+  {title:'Homework / study block done',kind:'times',target:5,pre:1},
+  {title:'Read something non-scripture, 20 minutes',kind:'times',target:3},
+  {title:'Explain one gospel idea out loud',kind:'times',target:2},
+  {title:'Practice a mission skill (language, cooking, typing)',kind:'times',target:3}],
+ financial:[
+  {title:'Log my spending',kind:'times',target:3,pre:1},
+  {title:'Set aside money for my mission',kind:'amount',target:20,unit:'$',step:5,pre:1},
+  {title:'Weekly budget check-in',kind:'times',target:1}],
+ relationships:[
+  {title:'Real conversation with a parent',kind:'times',target:3,pre:1},
+  {title:'Start a conversation with someone new',kind:'times',target:3},
+  {title:'Do an act of service',kind:'times',target:3,pre:1},
+  {title:'Reach out to a friend or relative',kind:'times',target:2},
+  {title:'Family night or dinner',kind:'times',target:1}]
+};
+var DEFAULT_CHECK=[
+ {id:'wake',t:'Wake up at the planned time',s:'Use my own alarm rather than a parent reminder.',metric:'am'},
+ {id:'pray',t:'Complete morning prayer and scripture study',s:'Follow a realistic, scheduled morning routine.'},
+ {id:'cal',t:'Check calendar and today’s top 3 priorities',s:'Know what must get done and when.'},
+ {id:'leave',t:'Set leave-time alarms for commitments',s:'Include getting-ready, travel, and buffer time.'},
+ {id:'start',t:'Start my important tasks on time',s:'Use a 5-minute starting rule when distracted.'},
+ {id:'house',t:'Complete my household responsibility',s:'Finish it without being reminded.'},
+ {id:'prep',t:'Prepare everything needed for tomorrow',s:'Clothes, belongings, calendar, and alarms.',metric:'plan'},
+ {id:'review',t:'Complete my evening review',s:'Check progress and set tomorrow’s priorities.',metric:'pm'}];
+var SKILLS=[
+ {id:'tm',n:'Time management',note:'The highest-priority skill to practice before departure.',items:[
+  'Write tomorrow’s top 3 priorities the night before.','Check one calendar every morning and evening.','Use alarms to signal when to start getting ready and when to leave.','Estimate a task’s duration, then compare it with actual time.','Start a task within 5 minutes of the planned start time.','Arrive 5-10 minutes early to commitments.','Break a large task into a first 5-minute action.','Finish a morning routine without parental reminders.','Complete a weekly laundry / grocery / cleaning block.','Recover from a late start by adjusting the plan without giving up.']},
+ {id:'sp',n:'Spiritual preparation',items:[
+  'Pray personally each morning and evening.','Study scripture / Come, Follow Me consistently.','Explain the basics of the Restoration and the gospel of Jesus Christ.','Practice sharing a brief personal testimony.','Attend sacrament meeting and participate in the sacrament thoughtfully.','Prepare spiritually for and attend the temple as appropriate.','Practice listening, asking thoughtful questions, and respecting others’ beliefs.']},
+ {id:'em',n:'Emotional and social',items:[
+  'Handle correction without shutting down or becoming defensive.','Communicate calmly about stress, disappointment, or homesickness.','Ask for help early when stuck or overwhelmed.','Practice being a reliable, respectful teammate / companion.','Work through a disagreement respectfully and apologize when needed.','Spend focused time without constantly checking a phone.']},
+ {id:'ph',n:'Physical health and self-care',items:[
+  'Keep a regular sleep / wake schedule.','Get regular exercise; build walking and endurance gradually.','Prepare basic balanced meals and maintain hydration.','Handle laundry, personal hygiene, and clean clothing independently.','Keep up with dental, vision, and medical care as needed.','Know medications, allergies, and how to seek appropriate care.']},
+ {id:'hm',n:'Home, finances, practical life',items:[
+  'Grocery shop from a planned list and follow a budget.','Cook 5-7 simple meals and clean the kitchen afterward.','Do laundry from sorting through putting clothes away.','Clean a bathroom, bedroom, and shared living area.','Track spending and avoid impulse purchases.','Manage appointments, paperwork, documents, and important belongings.']},
+ {id:'mc',n:'Missionary work and communication',items:[
+  'Start a friendly conversation with someone new.','Listen well, ask open-ended questions, and follow up.','Speak and teach clearly for 3-5 minutes.','Accept a different viewpoint with courtesy.','Practice service, teamwork, and following direction.','Use email, a calendar, and approved technology purposefully.']},
+ {id:'pm',n:'Weekly practical missions',items:[
+  'Plan groceries for 3 meals and stay within a set budget.','Prepare and serve one meal, including full cleanup.','Wash, dry, fold, and put away all personal laundry.','Complete a bathroom / shared-area clean without being reminded.','Plan the upcoming week with school, church, service, and family commitments.','Have one conversation / role-play about teaching and listening.']}
+];
+SKILLS.forEach(function(c){c.list=c.items.map(function(t,i){return {id:c.id+(i+1),t:t};});});
+var IND=[['cal','I used my calendar and alarms without being asked.'],['adj','I adjusted my own plan when something took longer than expected.'],['chore','I completed one household responsibility start to finish.']];
+var DEFAULT_STAGES=[
+ {id:'st1',label:'Now – Dec 2026',from:'2026-11-01',to:'2026-12-31',ot:0,routine:0,weeks:0,goal:'Track 2 weeks of actual on-time arrivals and routine completion. Choose one calendar, 2 alarms, and a nightly planning time.',checks:['Baseline recorded','Daily system set up']},
+ {id:'st2',label:'Jan – Feb 2027',from:'2027-01-01',to:'2027-02-28',ot:80,routine:5,weeks:3,goal:'Complete morning and evening routines on 5 of 7 days; arrive on time for at least 80% of commitments.',checks:['3 consecutive weeks']},
+ {id:'st3',label:'Mar – Apr 2027',from:'2027-03-01',to:'2027-04-30',ot:90,routine:5,weeks:4,goal:'Reach 90% on-time arrivals; manage laundry and one weekly home chore independently.',checks:['4 consecutive weeks']},
+ {id:'st4',label:'May – Jun 2027',from:'2027-05-01',to:'2027-06-30',ot:95,routine:5,weeks:4,goal:'Reach 95% on-time arrivals; manage a full weekly plan and cook/shopping tasks without prompts.',checks:['4 consecutive weeks']},
+ {id:'st5',label:'Jul – departure',from:'2027-07-01',to:'2099-12-31',ot:95,routine:5,weeks:4,goal:'Practice a mission-like schedule while still meeting sleep needs; self-manage appointments, packing, and all daily essentials.',checks:['4 consecutive weeks']}];
+var ICONS={
+ today:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+ week:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+ goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ progress:'<path d="M5 20V12M12 20V5M19 20v-9"/>',
+ skills:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+ parent:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3.2-6 7-6s7 2 7 6"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+ left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',up:'<path d="M6 15l6-6 6 6"/>',
+ timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/>'
+};
+function ico(n){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[n]+'</svg>';}
+
+/* ============================================================
+   UTILS
+   ============================================================ */
+function $(s,el){return (el||document).querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function pad(n){return String(n).padStart(2,'0');}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parse(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2],12);}
+function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return ymd(d);}
+function todayStr(){return ymd(new Date());}
+function mondayOf(s){var d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d);}
+function diffDays(a,b){return Math.round((parse(b)-parse(a))/864e5);}
+function monthKey(s){return s.slice(0,7);}
+function fmt(s,o){return parse(s).toLocaleDateString(undefined,o||{weekday:'short',month:'short',day:'numeric'});}
+function fmtMonth(mk){return parse(mk+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'});}
+function fmtNum(n){return (Math.round(n*10)/10).toString();}
+var DL=['M','T','W','T','F','S','S'];
+function clone(x){return JSON.parse(JSON.stringify(x));}
+
+/* ============================================================
+   STATE + STORAGE + SYNC
+   ============================================================ */
+var LS={
+ get:function(k){try{return JSON.parse(localStorage.getItem('mr:'+k));}catch(e){return null;}},
+ set:function(k,v){try{localStorage.setItem('mr:'+k,JSON.stringify(v));}catch(e){}}
+};
+function defCore(){return {v:1,name:'',onboarded:false,startDate:'',goals:[],skills:{},skillHist:{},milestones:{},bomStart:0,agree:false};}
+function defCfg(){return {v:1,departure:'2027-09-01',pmgStart:'2026-11-23',pmgOver:{},check:null,assigned:[],notes:{},stages:null,agree:false};}
+var S={core:defCore(),cfg:defCfg(),logs:{}};
+var ui={booting:true,tab:'today',date:null,wk:null,pmode:'week',pwk:null,pmonth:null,fil:'all',open:{tm:true},timer:null,pset:false,sync:'local',syncErr:''};
+var isParent=false, remoteDb=null, pendingRender=false;
+var dirty={}, flushT=null, retryT=null, firstSeen={};
+
+function loadLocal(){
+ S.core=Object.assign(defCore(),LS.get('core')||{});
+ S.cfg=Object.assign(defCfg(),LS.get('cfg')||{});
+ (LS.get('logidx')||[]).forEach(function(mk){S.logs[mk]=Object.assign({days:{},weeks:{}},LS.get('log-'+mk)||{});});
+}
+function dataFor(k){return k==='core'?S.core:k==='cfg'?S.cfg:S.logs[k.slice(4)];}
+function docPath(k){return k==='core'?'son/core':k==='cfg'?'parent/config':'son/'+k;}
+function persistLocal(k){
+ if(k==='core')LS.set('core',S.core);else if(k==='cfg')LS.set('cfg',S.cfg);
+ else{LS.set(k,dataFor(k));LS.set('logidx',Object.keys(S.logs));}
+}
+function touch(k){dirty[k]=1;var dd=dataFor(k);if(dd)dd._ts=Date.now();persistLocal(k);clearTimeout(flushT);flushT=setTimeout(flush,500);setSync(remoteDb?'saving':'local');}
+function flush(){
+ var keys=Object.keys(dirty);dirty={};
+ if(!remoteDb){setSync('local');return Promise.resolve();}
+ var p=Promise.resolve();
+ keys.forEach(function(k){p=p.then(function(){return remoteDb.doc(docPath(k)).set(clone(dataFor(k)));});});
+ return p.then(function(){setSync('synced');}).catch(function(e){
+  keys.forEach(function(k){dirty[k]=1;});
+  ui.syncErr=String(e&&e.message||e);setSync('error');
+  clearTimeout(retryT);retryT=setTimeout(flush,12000);
+ });
+}
+function setSync(s){
+ ui.sync=s;var el=$('#sync');if(!el)return;
+ el.className='sync '+s;
+ el.lastChild.textContent={synced:'Synced',saving:'Saving',local:'This phone only',error:'Sync problem'}[s];
+}
+function docsOf(snap){
+ var out=[];if(!snap)return out;
+ var arr=snap.docs||(Array.isArray(snap)?snap:null);
+ if(arr){arr.forEach(function(d){
+  var id=d.id||d.key||d.path;var data=typeof d.data==='function'?d.data():(d.data!==undefined?d.data:d);
+  out.push([String(id).split('/').pop(),data]);});}
+ return out;
+}
+function applyRemote(coll,snap){
+ var docs=docsOf(snap),seen={};
+ docs.forEach(function(x){
+  var id=x[0],data=x[1];seen[id]=1;if(!data||typeof data!=='object')return;
+  if(coll==='son'){
+   if(id==='core'&&!dirty.core&&(data._ts||0)>(S.core._ts||0)){S.core=Object.assign(defCore(),data);LS.set('core',S.core);}
+   else if(id.indexOf('log-')===0&&!dirty[id]&&(data._ts||0)>((S.logs[id.slice(4)]||{})._ts||0)){S.logs[id.slice(4)]=Object.assign({days:{},weeks:{}},data);LS.set(id,S.logs[id.slice(4)]);}
+  }else if(coll==='parent'&&id==='config'&&!dirty.cfg&&(data._ts||0)>(S.cfg._ts||0)){S.cfg=Object.assign(defCfg(),data);LS.set('cfg',S.cfg);}
+ });
+ LS.set('logidx',Object.keys(S.logs));
+ if(!firstSeen[coll]){
+  firstSeen[coll]=true;
+  if(coll==='son'){
+   if(!seen.core&&S.core.onboarded)touch('core');
+   Object.keys(S.logs).forEach(function(mk){if(!seen['log-'+mk])touch('log-'+mk);});
+  }else if(!seen.config&&LS.get('cfg')&&isParent)touch('cfg');
+ }
+ if(ui.sync!=='error'&&!Object.keys(dirty).length)setSync('synced');
+ softRender();
+}
+function softRender(){
+ var a=document.activeElement;
+ if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!$('#sheet.open')){pendingRender=true;return;}
+ if($('#sheet.open'))return;
+ render();
+}
+document.addEventListener('focusout',function(){if(pendingRender){pendingRender=false;setTimeout(function(){var a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render();},50);}});
+
+function makeApi(token){
+ var h={'Authorization':'Bearer '+token,'Content-Type':'application/json'};
+ function chk(r){if(!r.ok)throw new Error('HTTP '+r.status);return r;}
+ return {
+  doc:function(path){return {set:function(data){return fetch('/api/docs/'+path,{method:'PUT',headers:h,body:JSON.stringify(data)}).then(chk);}};},
+  collection:function(name){return {onSnapshot:function(cb,err){
+   function pull(){fetch('/api/docs/'+name,{headers:h,cache:'no-store'}).then(chk).then(function(r){return r.json();}).then(function(list){
+    cb({docs:list.map(function(x){return {id:x.id,data:function(){return x.data;}};})});
+   }).catch(function(e){if(err)err(e);});}
+   pull();setInterval(pull,20000);
+   document.addEventListener('visibilitychange',function(){if(!document.hidden)pull();});
+  }};}
+ };
+}
+function tokenFrom(str){var m=/[?&#]?k=([A-Za-z0-9_-]+)/.exec(str||'');return m?m[1]:(/^[A-Za-z0-9_-]{16,}$/.test((str||'').trim())?str.trim():null);}
+function connectCode(str){
+ var t=tokenFrom(str);if(!t){toast('That code does not look right. Paste the full link Dad sent.');return;}
+ LS.set('token',t);location.href=location.pathname+'?k='+t;
+}
+function setManifest(token){
+ try{
+  var man={name:'Measured',short_name:'Measured',start_url:location.origin+'/?k='+token,scope:location.origin+'/',display:'standalone',background_color:'#F3F5F9',theme_color:'#0F1B33',
+   icons:[{src:location.origin+'/icon-192.png',sizes:'192x192',type:'image/png'},{src:location.origin+'/icon-512.png',sizes:'512x512',type:'image/png'},{src:location.origin+'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+  $('#manifestLink').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man));
+ }catch(e){}
+}
+async function initRemote(){
+ var fromUrl=tokenFrom(location.search)||tokenFrom(location.hash);
+ if(fromUrl){LS.set('token',fromUrl);}
+ var token=LS.get('token');
+ if(token){
+  setManifest(token);
+  try{
+   var r=await fetch('/api/whoami',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+   if(r.ok){var w=await r.json();LS.set('role',w.role);isParent=w.role==='dad';}
+   else if(r.status===401){LS.set('token',null);LS.set('role',null);token=null;ui.syncErr='This invite link is no longer valid. Ask Dad for a new one.';}
+   else{isParent=LS.get('role')==='dad';}
+  }catch(e){isParent=LS.get('role')==='dad';}
+  if(token){
+   remoteDb=makeApi(token);
+   try{
+    remoteDb.collection('son').onSnapshot(function(s){applyRemote('son',s);ui.syncErr='';},function(e){ui.syncErr=String(e&&e.message||e);setSync('error');});
+    remoteDb.collection('parent').onSnapshot(function(s){applyRemote('parent',s);},function(e){ui.syncErr=String(e&&e.message||e);setSync('error');});
+    setSync('saving');
+   }catch(e){remoteDb=null;ui.syncErr=String(e&&e.message||e);setSync('error');}
+  }
+ }
+ if(!isParent&&LS.get('parentForce'))isParent=true;
+ ui.booting=false;
+ if(fromUrl){try{history.replaceState(null,'',location.pathname+'#'+(isParent?'parent':'today'));}catch(e){}}
+ if(isParent&&(fromUrl||!location.hash))ui.tab='parent';
+ render();
+}
+
+/* ---------- access to day / week records ---------- */
+function getDay(date){var m=S.logs[monthKey(date)];return m&&m.days?m.days[date]||null:null;}
+function getWeek(wk){var m=S.logs[monthKey(wk)];return m&&m.weeks?m.weeks[wk]||null:null;}
+function dayRW(date){
+ var mk=monthKey(date),m=S.logs[mk]||(S.logs[mk]={days:{},weeks:{}});
+ return m.days[date]||(m.days[date]={g:{},c:{},top:[],ot:0,late:0});
+}
+function weekRW(wk){
+ var mk=monthKey(wk),m=S.logs[mk]||(S.logs[mk]={days:{},weeks:{}});
+ return m.weeks[wk]||(m.weeks[wk]={});
+}
+function sonWrite(){
+ if(isParent&&!LS.get('editSon')){toast('Dad view is read-only. Turn on editing in the Dad tab.');return false;}
+ return true;
+}
+function saveDay(date){touch('log-'+monthKey(date));render();}
+
+/* ---------- goals ---------- */
+function allGoals(){
+ var own=(S.core.goals||[]).map(function(g){return Object.assign({by:'son'},g);});
+ var dad=(S.cfg.assigned||[]).map(function(g){return Object.assign({},g,{by:'dad'});});
+ return own.concat(dad);
+}
+function findGoal(id){return allGoals().filter(function(g){return g.id===id;})[0];}
+function activeGoals(){return allGoals().filter(function(g){return !g.archived;});}
+function recurring(g){return g.kind!=='once';}
+function goalExists(g,wk){
+ var cw=mondayOf(g.created||'2000-01-01');if(wk<cw)return false;
+ if(g.archivedAt&&wk>=mondayOf(g.archivedAt))return false;return true;
+}
+function activeOn(g,date){return (g.created||'2000-01-01')<=date&&!(g.archivedAt&&g.archivedAt<=date);}
+function wkFrac(wk){var cur=mondayOf(todayStr());if(wk<cur)return 1;if(wk>cur)return 0;return (diffDays(wk,todayStr())+1)/7;}
+function goalWeek(g,wk){
+ var done=0,target,i;
+ if(g.special==='pmg'){var w=getWeek(wk);done=w&&w.pmg&&w.pmg.done?1:0;target=1;}
+ else{
+  for(i=0;i<7;i++){var d=getDay(addDays(wk,i));var v=d&&d.g&&d.g[g.id]||0;done+=g.kind==='amount'?v:(v?1:0);}
+  target=g.kind==='daily'?7:(g.target||1);
+ }
+ var exp=target*wkFrac(wk);
+ return {done:done,target:target,exp:exp,eff:Math.min(done,exp)};
+}
+function agg(weeks){
+ var by={},tot={eff:0,exp:0,done:0,target:0},per={};
+ AREAS.forEach(function(a){by[a.k]={eff:0,exp:0,done:0,target:0};});
+ weeks.forEach(function(wk){
+  allGoals().filter(recurring).forEach(function(g){
+   if(!goalExists(g,wk)||!by[g.area])return;
+   var r=goalWeek(g,wk),a=by[g.area];
+   [a,tot].forEach(function(x){x.eff+=r.eff;x.exp+=r.exp;x.done+=r.done;x.target+=r.target;});
+  });
+ });
+ return {by:by,total:tot};
+}
+function pct(a){return a&&a.exp>0.0001?Math.round(100*a.eff/a.exp):null;}
+function pctTxt(p){return p==null?'–':p+'%';}
+function lastDone(g){
+ var T=todayStr(),i;
+ if(g.special==='pmg'){for(i=0;i<12;i++){var wk=addDays(mondayOf(T),-7*i),w=getWeek(wk);if(w&&w.pmg&&w.pmg.done)return wk;}return null;}
+ for(i=0;i<70;i++){var dt=addDays(T,-i),d=getDay(dt);if(d&&d.g&&d.g[g.id])return dt;}
+ return null;
+}
+function attention(){
+ var cur=mondayOf(todayStr()),prev=addDays(cur,-7),out=[];
+ activeGoals().filter(recurring).forEach(function(g){
+  var eff=0,exp=0;
+  [prev,cur].forEach(function(wk){if(!goalExists(g,wk))return;var r=goalWeek(g,wk);eff+=r.eff;exp+=r.exp;});
+  if(exp<2)return;
+  var ratio=eff/exp;
+  if(ratio<0.7)out.push({g:g,ratio:ratio,eff:eff,exp:exp,last:lastDone(g)});
+ });
+ out.sort(function(a,b){return a.ratio-b.ratio;});
+ return out;
+}
+function bomGoal(){return allGoals().filter(function(g){return g.special==='bom';})[0];}
+function bomTotal(){
+ var g=bomGoal(),t=S.core.bomStart||0;if(!g)return t;
+ Object.keys(S.logs).forEach(function(mk){var days=S.logs[mk].days||{};Object.keys(days).forEach(function(d){t+=(days[d].g&&days[d].g[g.id])||0;});});
+ return t;
+}
+function pmgFor(wk){
+ var w=getWeek(wk);if(w&&w.pmg&&w.pmg.ch)return w.pmg.ch;
+ if(S.cfg.pmgOver&&S.cfg.pmgOver[wk])return S.cfg.pmgOver[wk];
+ var n=Math.round(diffDays(S.cfg.pmgStart||'2026-11-23',wk)/7);
+ return ((n%13)+13)%13+1;
+}
+function pmgCovered(){
+ var s={};Object.keys(S.logs).forEach(function(mk){var ws=S.logs[mk].weeks||{};Object.keys(ws).forEach(function(k){var p=ws[k].pmg;if(p&&p.done&&p.ch)s[p.ch]=1;});});return s;
+}
+function checkItems(){return S.cfg.check&&S.cfg.check.length?S.cfg.check:DEFAULT_CHECK;}
+function stages(){return S.cfg.stages&&S.cfg.stages.length?S.cfg.stages:DEFAULT_STAGES;}
+function stageFor(date){var l=stages(),i;for(i=0;i<l.length;i++){if(date>=l[i].from&&date<=l[i].to)return l[i];}return date<l[0].from?l[0]:l[l.length-1];}
+
+function rangeMetrics(from,to){
+ var T=todayStr(),start=S.core.startDate||T,items=checkItems();
+ function idOf(m){var x=items.filter(function(i){return i.metric===m;})[0];return x&&x.id;}
+ var amId=idOf('am'),planId=idOf('plan'),pmId=idOf('pm');
+ var r={ot:0,late:0,am:0,plan:0,pm:0,routine:0,elapsed:0,chk:0,chkN:0,t3d:0,t3n:0};
+ for(var date=from;date<=to&&date<=T;date=addDays(date,1)){
+  if(date<start)continue;
+  r.elapsed++;var d=getDay(date)||{},c=d.c||{};
+  r.ot+=d.ot||0;r.late+=d.late||0;
+  items.forEach(function(i){r.chkN++;if(c[i.id])r.chk++;});
+  if(amId&&c[amId])r.am++;if(planId&&c[planId])r.plan++;if(pmId&&c[pmId])r.pm++;
+  if(amId&&pmId&&c[amId]&&c[pmId])r.routine++;
+  (d.top||[]).forEach(function(t){if(t&&t.t&&t.t.trim()){r.t3n++;if(t.d)r.t3d++;}});
+ }
+ r.tot=r.ot+r.late;r.otPct=r.tot?Math.round(100*r.ot/r.tot):null;
+ return r;
+}
+function meets(m,st){
+ if(!st||m.elapsed<1)return false;
+ var okOt=!st.ot||(m.tot>0&&100*m.ot/m.tot>=st.ot);
+ return okOt&&m.routine>=st.routine;
+}
+function stageStreak(){
+ var T=todayStr(),cur=mondayOf(T),start=mondayOf(S.core.startDate||T),n=0,wk=addDays(cur,-7);
+ while(wk>=start){if(meets(rangeMetrics(wk,addDays(wk,6)),stageFor(wk)))n++;else break;wk=addDays(wk,-7);}
+ return {n:n,st:stageFor(T),thisWeek:meets(rangeMetrics(cur,addDays(cur,6)),stageFor(T))};
+}
+function daysLogged(){
+ var n=0;Object.keys(S.logs).forEach(function(mk){var days=S.logs[mk].days||{};Object.keys(days).forEach(function(d){var x=days[d];if(x&&(Object.keys(x.c||{}).length||Object.keys(x.g||{}).length||x.ot||x.late))n++;});});return n;
+}
+function lastActive(){
+ var best=null;Object.keys(S.logs).forEach(function(mk){var days=S.logs[mk].days||{};Object.keys(days).forEach(function(d){var x=days[d];if(x&&(Object.keys(x.c||{}).length||Object.keys(x.g||{}).length||x.ot||x.late)&&(!best||d>best))best=d;});});return best;
+}
+function dayScore(date){
+ var items=checkItems(),d=getDay(date)||{},c=d.c||{},g=d.g||{};
+ var dl=activeGoals().concat(allGoals().filter(function(x){return x.archived;})).filter(function(x){return x.kind==='daily'&&activeOn(x,date);});
+ var n=items.length+dl.length;if(!n)return null;
+ var done=items.filter(function(i){return c[i.id];}).length+dl.filter(function(x){return g[x.id];}).length;
+ return done/n;
+}
+function skillCounts(){
+ var c={0:0,1:0,2:0,u:0,total:0};
+ SKILLS.forEach(function(cat){cat.list.forEach(function(s){c.total++;var v=S.core.skills[s.id];if(v===0||v===1||v===2)c[v]++;else c.u++;});});return c;
+}
+
+/* ============================================================
+   VIEW HELPERS
+   ============================================================ */
+function ring(p,color){
+ var r=38,c=2*Math.PI*r,v=Math.max(0,Math.min(100,p||0));
+ return '<div class="ringwrap"><svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="'+r+'" fill="none" stroke="var(--surface2)" stroke-width="9"/><circle cx="46" cy="46" r="'+r+'" fill="none" stroke="'+(color||'var(--ink)')+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(c*v/100).toFixed(1)+' '+c.toFixed(1)+'"/></svg><div class="rv num">'+(p==null?'–':v+'%')+'</div></div>';
+}
+function meter(done,target,color){var p=target>0?Math.min(100,100*done/target):0;return '<div class="meter" style="--c:'+color+'"><i style="width:'+p+'%"></i></div>';}
+function areaColor(k){return 'var(--c-'+k+')';}
+function toast(msg){
+ var t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;$('#toastHost').appendChild(t);setTimeout(function(){t.remove();},2600);
+}
+function openSheet(html,mount){$('#sheetBody').innerHTML=html;$('#sheet').classList.add('open');$('#sheet').setAttribute('aria-hidden','false');if(mount)mount($('#sheetBody'));}
+function closeSheet(){$('#sheet').classList.remove('open');$('#sheet').setAttribute('aria-hidden','true');if(pendingRender){pendingRender=false;}render();}
+function copyText(t){
+ var done=function(){toast('Copied. Paste it into a message.');};
+ var fb=function(){openSheet('<h3>Copy this text</h3><textarea readonly id="cp" rows="12">'+esc(t)+'</textarea><button class="btn" data-act="closeSheet">Done</button>',function(b){var x=b.querySelector('#cp');x.focus();x.select();});};
+ try{navigator.clipboard.writeText(t).then(done,fb);}catch(e){fb();}
+}
+function greeting(){var h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening';}
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+function header(){
+ var left=Math.max(0,diffDays(todayStr(),S.cfg.departure));
+ var nm=S.core.name?esc(S.core.name):'Your name';
+ var lab={synced:'Synced',saving:'Saving',local:'This phone only',error:'Sync problem'}[ui.sync];
+ return '<header class="top"><button class="tag" data-act="me" aria-label="Profile and backup"><span class="tag-k">Future Elder</span><span class="tag-n">'+nm+'</span></button>'+
+ '<div class="top-r"><div class="count"><b class="num">'+left+'</b><span>days to go</span></div><span class="sync '+ui.sync+'" id="sync"><i></i>'+lab+'</span></div></header>';
+}
+function tabsList(){
+ var t=[['today','Today'],['week','Week'],['goals','Goals'],['progress','Progress'],['skills','Skills']];
+ if(isParent)t.push(['parent','Dad']);return t;
+}
+function navBar(){
+ return '<nav class="tabs" aria-label="Main"><div class="in">'+tabsList().map(function(t){
+  return '<button data-act="nav" data-tab="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+ico(t[0])+'<span>'+t[1]+'</span></button>';}).join('')+'</div></nav>';
+}
+
+/* ---------- TODAY ---------- */
+function goalRow(g,date){
+ var wk=mondayOf(date),r=goalWeek(g,wk),d=getDay(date),v=d&&d.g&&d.g[g.id]||0,c=areaColor(g.area);
+ var dadTag=g.by==='dad'?' <span class="pill dad">Dad</span>':'';
+ if(g.special==='pmg'){
+  var ch=pmgFor(wk),on=r.done>0;
+  return '<div class="goal" style="--c:'+c+'"><button class="chk '+(on?'on':'')+'" data-act="tgGoal" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="Read Preach My Gospel chapter '+ch+'">'+ico('check')+'</button><div class="g-main"><div class="g-t">Preach My Gospel, chapter '+ch+dadTag+'</div><div class="g-s">'+esc(PMG[ch-1])+'</div></div><span></span></div>';
+ }
+ if(g.kind==='amount'){
+  var step=g.step||1,u=g.unit?(' '+esc(g.unit)):'';
+  return '<div class="goal" style="--c:'+c+'"><button class="chk add" data-act="stepGoal" data-id="'+g.id+'" data-d="'+step+'" aria-label="Add '+step+' to '+esc(g.title)+'">'+ico('plus')+'</button>'+
+  '<div class="g-main"><div class="g-t">'+esc(g.title)+dadTag+'</div><div class="g-s num">'+fmtNum(r.done)+' of '+fmtNum(r.target)+u+' this week</div>'+meter(r.done,r.target,c)+'</div>'+
+  '<div class="step"><button class="sq" data-act="stepGoal" data-id="'+g.id+'" data-d="'+(-step)+'" aria-label="Remove '+step+'">'+ico('minus')+'</button><button class="v" data-act="numGoal" data-id="'+g.id+'" data-date="'+date+'" aria-label="Enter amount for the day">'+fmtNum(v)+'</button></div></div>';
+ }
+ var on=!!v,sub=g.kind==='daily'?(r.done+' of 7 days this week'):(r.done+' of '+r.target+' this week');
+ return '<div class="goal" style="--c:'+c+'"><button class="chk '+(on?'on':'')+'" data-act="tgGoal" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="'+esc(g.title)+'">'+ico('check')+'</button><div class="g-main"><div class="g-t">'+esc(g.title)+dadTag+'</div><div class="g-s num">'+sub+'</div>'+(g.kind==='times'?meter(r.done,r.target,c):'')+'</div><span></span></div>';
+}
+function viewToday(){
+ var T=todayStr(),date=ui.date||T,isT=date===T,d=getDay(date)||{},wk=mondayOf(date);
+ var items=checkItems(),goals=allGoals().filter(function(g){return recurring(g)&&activeOn(g,date)&&!(g.archived&&!g.archivedAt);});
+ var dailies=goals.filter(function(g){return g.kind==='daily';});
+ var c=d.c||{},gg=d.g||{};
+ var done=items.filter(function(i){return c[i.id];}).length+dailies.filter(function(g){return gg[g.id];}).length;
+ var tot=items.length+dailies.length,p=tot?Math.round(100*done/tot):0;
+ var a=agg([wk]),wp=pct(a.total);
+ var h='';
+ if(!isT)h+='<div class="banner"><span>Editing '+esc(fmt(date))+'</span><button class="btn sm" data-act="backToday">Back to today</button></div>';
+ h+='<section class="card"><div class="hero">'+ring(p)+'<div class="hero-t"><span class="small muted">'+esc(isT?greeting()+(S.core.name?', '+S.core.name:''):fmt(date))+'</span><span class="big">'+done+' of '+tot+' done</span><span class="small muted">'+(isT?esc(fmt(date,{weekday:'long',month:'long',day:'numeric'})):'')+'</span><span class="small num">Week so far: <b>'+pctTxt(wp)+'</b> on pace</span></div></div></section>';
+ // top 3
+ var top=d.top||[];
+ h+='<section class="card"><div class="sec-h"><h3>Top 3 for '+(isT?'today':'this day')+'</h3><button class="btn ghost sm" data-act="timer" data-min="5">'+ico('timer')+' 5-minute start</button></div>';
+ if(ui.timer)h+=timerCard();
+ for(var i=0;i<3;i++){var t=top[i]||{t:'',d:false};
+  h+='<div class="top3"><button class="chk big '+(t.d?'on':'')+'" data-act="tgTop" data-i="'+i+'" aria-pressed="'+!!t.d+'" aria-label="Priority '+(i+1)+' done" '+(t.t&&t.t.trim()?'':'disabled')+'>'+ico('check')+'</button><input type="text" id="top'+i+'" data-in="top" data-i="'+i+'" value="'+esc(t.t||'')+'" placeholder="Priority '+(i+1)+'" aria-label="Priority '+(i+1)+'"></div>';}
+ h+='</section>';
+ // goals
+ h+='<section class="card"><div class="sec-h"><h3>My goals</h3><button class="btn ghost sm" data-act="goalNew">'+ico('plus')+' Add</button></div>';
+ if(!goals.length)h+='<p class="muted">No goals yet. Add one in each area to get started.</p>';
+ AREAS.forEach(function(ar){
+  var gl=goals.filter(function(g){return g.area===ar.k;});if(!gl.length)return;
+  var ap=pct(agg([wk]).by[ar.k]);
+  h+='<div><div class="area-h" style="--c:'+areaColor(ar.k)+'"><span class="dot"></span>'+ar.n+'<span class="pc num">'+(ap==null?'':ap+'% on pace')+'</span></div><div style="margin-top:8px">'+gl.map(function(g){return goalRow(g,date);}).join('')+'</div></div>';
+ });
+ h+='</section>';
+ // checklist
+ h+='<section class="card"><div class="sec-h"><h3>Daily independence checklist</h3><span class="small muted num">'+items.filter(function(i){return c[i.id];}).length+' / '+items.length+'</span></div><div>'+
+ items.map(function(it){var on=!!c[it.id];return '<button class="check-row" data-act="tgChk" data-id="'+it.id+'" aria-pressed="'+on+'"><span class="chk big '+(on?'on':'')+'">'+ico('check')+'</span><span><span class="g-t" style="display:block">'+esc(it.t)+'</span><span class="g-s">'+esc(it.s||'')+'</span></span></button>';}).join('')+'</div></section>';
+ // on time
+ var ot=d.ot||0,lt=d.late||0;
+ h+='<section class="card"><div class="sec-h"><h3>Commitments</h3><span class="small muted num">'+(ot+lt?Math.round(100*ot/(ot+lt))+'% on time':'None logged')+'</span></div>'+
+ '<div class="row" style="gap:12px"><div class="card" style="flex:1;padding:10px;gap:8px;align-items:center"><span class="small muted">On time</span><div class="step"><button class="sq" data-act="ot" data-k="ot" data-d="-1" aria-label="Remove one on time">'+ico('minus')+'</button><b class="num" style="font-size:24px;min-width:30px;text-align:center">'+ot+'</b><button class="sq" data-act="ot" data-k="ot" data-d="1" aria-label="Add one on time">'+ico('plus')+'</button></div></div>'+
+ '<div class="card" style="flex:1;padding:10px;gap:8px;align-items:center"><span class="small muted">Late</span><div class="step"><button class="sq" data-act="ot" data-k="late" data-d="-1" aria-label="Remove one late">'+ico('minus')+'</button><b class="num" style="font-size:24px;min-width:30px;text-align:center">'+lt+'</b><button class="sq" data-act="ot" data-k="late" data-d="1" aria-label="Add one late">'+ico('plus')+'</button></div></div></div>'+
+ '<p class="small muted">Count a commitment as on time when you arrive by the agreed arrival time.</p></section>';
+ // plan tomorrow
+ var tm=addDays(date,1),tt=(getDay(tm)||{}).top||[];
+ h+='<section class="card"><h3>Plan tomorrow ('+esc(fmt(tm,{weekday:'short'}))+')</h3><p class="small muted">Write tomorrow’s top 3 tonight. It takes five minutes and it is the habit that makes mornings easier.</p>';
+ for(var j=0;j<3;j++){h+='<input type="text" id="tom'+j+'" data-in="tomTop" data-i="'+j+'" data-date="'+tm+'" value="'+esc((tt[j]&&tt[j].t)||'')+'" placeholder="Tomorrow, priority '+(j+1)+'" aria-label="Tomorrow priority '+(j+1)+'">';}
+ h+='</section>';
+ // coming up
+ var once=activeGoals().filter(function(g){return g.kind==='once'&&!g.done;}).sort(function(a,b){return (a.due||'9')<(b.due||'9')?-1:1;});
+ if(once.length){h+='<section class="card"><h3>One-time goals</h3>'+once.map(function(g){
+  var late=g.due&&g.due<T;return '<div class="goal" style="--c:'+areaColor(g.area)+'"><button class="chk" data-act="tgOnce" data-id="'+g.id+'" aria-pressed="false" aria-label="Finish '+esc(g.title)+'">'+ico('check')+'</button><div class="g-main"><div class="g-t">'+esc(g.title)+'</div><div class="g-s">'+(g.due?(late?'Overdue, was due ':'Due ')+esc(fmt(g.due)):'No due date')+'</div></div><span></span></div>';}).join('')+'</section>';}
+ return h;
+}
+function timerCard(){
+ var t=ui.timer,left=Math.max(0,Math.ceil((t.end-Date.now())/1000));
+ if(left<=0&&!t.done){t.done=true;}
+ return '<div class="note tmr" id="tmrBox"><span class="t num" id="tmrTxt">'+(t.done?'Time':pad(Math.floor(left/60))+':'+pad(left%60))+'</span><div class="grow" style="flex:1"><div class="small">'+(t.done?'Nice. Keep going or take a short break.':'Just start. After 5 minutes you can decide to stop.')+'</div></div><button class="btn sm ghost" data-act="timerStop">'+(t.done?'Close':'Stop')+'</button></div>';
+}
+var tmrInt=null;
+function startTimerTick(){
+ clearInterval(tmrInt);
+ tmrInt=setInterval(function(){
+  if(!ui.timer){clearInterval(tmrInt);return;}
+  var left=Math.max(0,Math.ceil((ui.timer.end-Date.now())/1000)),el=$('#tmrTxt');
+  if(left<=0){clearInterval(tmrInt);ui.timer.done=true;try{navigator.vibrate&&navigator.vibrate(300);}catch(e){}render();return;}
+  if(el)el.textContent=pad(Math.floor(left/60))+':'+pad(left%60);
+ },500);
+}
+
+/* ---------- WEEK ---------- */
+function weekSummaryText(wk){
+ var m=rangeMetrics(wk,addDays(wk,6)),a=agg([wk]),w=getWeek(wk)||{},ch=pmgFor(wk),g=bomGoal();
+ var L=['Measured, week of '+fmt(wk,{month:'short',day:'numeric'}),''];
+ L.push('On time: '+m.ot+' of '+m.tot+(m.otPct!=null?' ('+m.otPct+'%)':''));
+ L.push('Morning on my own: '+m.am+' of '+m.elapsed+'   Night-before plan: '+m.plan+' of '+m.elapsed);
+ L.push('Goals on pace: '+pctTxt(pct(a.total))+'  ('+AREAS.map(function(x){return x.n+' '+pctTxt(pct(a.by[x.k]));}).join(', ')+')');
+ L.push('Preach My Gospel ch. '+ch+': '+(w.pmg&&w.pmg.done?'done':'not yet'));
+ if(g){var r=goalWeek(g,wk);L.push('Book of Mormon: '+fmtNum(r.done)+' of '+fmtNum(r.target)+' this week, '+bomTotal()+' of '+BOM_TOTAL+' total');}
+ if(w.goal)L.push('Personal goal: '+w.goal);
+ if(w.worked)L.push('What worked: '+w.worked);
+ if(w.obstacle)L.push('Biggest obstacle: '+w.obstacle);
+ if(w.change)L.push('One change next week: '+w.change);
+ return L.join('\n');
+}
+function viewWeek(){
+ var T=todayStr(),cur=mondayOf(T),wk=ui.wk||cur,w=getWeek(wk)||{},h='';
+ var m=rangeMetrics(wk,addDays(wk,6)),a=agg([wk]);
+ h+='<section class="card"><div class="row between"><button class="iconbtn" data-act="wkPrev" aria-label="Previous week">'+ico('left')+'</button><div style="text-align:center"><h2>'+(wk===cur?'This week':'Week of '+esc(fmt(wk,{month:'short',day:'numeric'})))+'</h2><div class="small muted">'+esc(fmt(wk,{month:'short',day:'numeric'}))+' to '+esc(fmt(addDays(wk,6),{month:'short',day:'numeric'}))+'</div></div><button class="iconbtn" data-act="wkNext" aria-label="Next week" '+(wk>=cur?'disabled':'')+'>'+ico('right')+'</button></div>'+(wk!==cur?'<button class="btn ghost sm" data-act="wkNow">Jump to this week</button>':'')+'</section>';
+ var note=S.cfg.notes&&S.cfg.notes[wk];
+ if(note&&note.text)h+='<section class="note"><div class="tiny muted"><b>From Dad</b></div><p>'+esc(note.text).replace(/\n/g,'<br>')+'</p></section>';
+ // PMG
+ var ch=pmgFor(wk),pdone=w.pmg&&w.pmg.done;
+ h+='<section class="card" style="border-color:var(--c-spiritual)"><div class="sec-h"><h3>Preach My Gospel this week</h3><span class="pill '+(pdone?'good':'')+'">'+(pdone?'Done':'Chapter '+ch)+'</span></div><p><b>Chapter '+ch+'.</b> '+esc(PMG[ch-1])+'</p>'+
+ '<div class="row"><button class="btn '+(pdone?'ghost':'')+'" data-act="pmgDone" data-wk="'+wk+'">'+ico('check')+(pdone?' Marked as read':' Mark chapter read')+'</button></div>'+
+ '<div class="field"><label for="pmgNote">One thing I learned or want to try</label><textarea id="pmgNote" data-in="wk" data-f="pmgNote" data-wk="'+wk+'" rows="2">'+esc(w.pmgNote||'')+'</textarea></div></section>';
+ // BoM
+ var bg=bomGoal();
+ if(bg){var br=goalWeek(bg,wk),tot=bomTotal();
+  h+='<section class="card" style="border-color:var(--c-spiritual)"><div class="sec-h"><h3>Book of Mormon</h3><span class="small muted num">'+tot+' of '+BOM_TOTAL+' chapters</span></div>'+meter(tot,BOM_TOTAL,'var(--c-spiritual)')+'<p class="small num">This week: <b>'+fmtNum(br.done)+'</b> of '+fmtNum(br.target)+' chapters. '+bomProjection()+'</p></section>';}
+ // grid
+ var goals=allGoals().filter(function(g){return recurring(g)&&goalExists(g,wk);});
+ h+='<section class="card"><h3>Week at a glance</h3><p class="small muted">Tap a day to check it off or fix a missed day.</p>';
+ if(!goals.length)h+='<p class="muted">No goals yet.</p>';
+ goals.forEach(function(g){
+  var r=goalWeek(g,wk),c=areaColor(g.area),cells='';
+  for(var i=0;i<7;i++){
+   var dt=addDays(wk,i),dd=getDay(dt),v=dd&&dd.g&&dd.g[g.id]||0,fut=dt>T;
+   if(g.special==='pmg'){cells+='<button class="gcell '+(r.done?'on':'')+'" disabled aria-hidden="true">'+(r.done&&i===0?'✓':'')+'</button>';continue;}
+   cells+='<button class="gcell '+(v?'on':'')+(dt===T?' today':'')+'" data-act="gridTap" data-id="'+g.id+'" data-date="'+dt+'" '+(fut?'disabled':'')+' aria-label="'+esc(g.title)+' '+esc(fmt(dt))+'" aria-pressed="'+!!v+'">'+(g.kind==='amount'&&v?fmtNum(v):v?'✓':DL[i])+'</button>';
+  }
+  var unit=g.kind==='amount'&&g.unit?' '+esc(g.unit):'';
+  h+='<div style="--c:'+c+'"><div class="row between"><span class="g-t"><span class="dot" style="display:inline-block;margin-right:6px"></span>'+esc(g.title)+'</span><span class="small muted num">'+fmtNum(r.done)+'/'+fmtNum(r.target)+unit+'</span></div>'+(g.special==='pmg'?'<div class="small muted">Mark it with the button above.</div>':'<div class="gridrow">'+cells+'</div>')+'</div>';
+ });
+ h+='</section>';
+ // metrics
+ h+='<section class="card"><h3>Time-management scorecard</h3><div class="tiles">'+
+ '<div class="tile"><b>'+(m.otPct==null?'–':m.otPct+'%')+'</b><span>On time ('+m.ot+' of '+m.tot+')</span></div>'+
+ '<div class="tile"><b>'+m.am+'/'+m.elapsed+'</b><span>Mornings on my own</span></div>'+
+ '<div class="tile"><b>'+m.plan+'/'+m.elapsed+'</b><span>Night-before plans</span></div>'+
+ '<div class="tile"><b>'+m.t3d+'/'+m.t3n+'</b><span>Top 3 priorities done</span></div></div></section>';
+ // independence
+ var ind=w.ind||{};
+ h+='<section class="card"><h3>Weekly independence</h3>'+IND.map(function(x){
+  return '<div class="skill"><div class="g-t">'+esc(x[1])+'</div>'+segHtml('ind',x[0],ind[x[0]],' data-wk="'+wk+'"')+'</div>';}).join('')+'</section>';
+ // review
+ h+='<section class="card"><h3>Weekly review</h3><p class="small muted">Review with your dad for 10 minutes on Sunday.</p>'+
+ revField('goal','My personal goal this week',w.goal,wk)+revField('worked','What worked',w.worked,wk)+revField('obstacle','Biggest obstacle',w.obstacle,wk)+revField('change','One change next week',w.change,wk)+
+ '<button class="btn" data-act="copyWeek" data-wk="'+wk+'">Copy my week to send to Dad</button></section>';
+ return h;
+}
+function revField(f,label,val,wk){return '<div class="field"><label for="rv_'+f+'">'+label+'</label><textarea id="rv_'+f+'" rows="2" data-in="wk" data-f="'+f+'" data-wk="'+wk+'">'+esc(val||'')+'</textarea></div>';}
+function segHtml(act,id,lvl,extra){
+ var L=['Not yet','With help','On my own'];
+ return '<div class="seg" role="group">'+L.map(function(t,i){return '<button class="l'+i+'" data-act="'+act+'" data-id="'+id+'" data-lvl="'+i+'"'+(extra||'')+' aria-pressed="'+(lvl===i)+'">'+t+'</button>';}).join('')+'</div>';
+}
+function bomProjection(){
+ var tot=bomTotal();if(tot>=BOM_TOTAL)return 'Finished the Book of Mormon.';
+ var g=bomGoal();if(!g)return '';
+ var cur=mondayOf(todayStr()),sum=0,n=0;
+ for(var i=1;i<=4;i++){var wk=addDays(cur,-7*i);if(goalExists(g,wk)){sum+=goalWeek(g,wk).done;n++;}}
+ var rate=n?sum/n:0;if(!rate)return 'Log a few weeks to see a finish date.';
+ var weeks=Math.ceil((BOM_TOTAL-tot)/rate),fin=addDays(todayStr(),weeks*7),dep=S.cfg.departure;
+ return 'At about '+fmtNum(rate)+' a week, you finish around '+fmt(fin,{month:'short',day:'numeric',year:'numeric'})+(fin<=dep?', before you leave.':', after your departure date. Raise the weekly goal to finish in time.');
+}
+
+/* ---------- GOALS ---------- */
+function cadence(g){
+ if(g.special==='pmg')return 'Weekly chapter';
+ if(g.kind==='daily')return 'Every day';
+ if(g.kind==='times')return g.target+'× per week';
+ if(g.kind==='amount')return fmtNum(g.target)+(g.unit?' '+g.unit:'')+' per week';
+ return g.done?'Done':(g.due?'Due '+fmt(g.due):'One time');
+}
+function viewGoals(){
+ var h='<section class="card flat"><p>Set the goals you want to hit. Check them off on the Today tab. Dad can see your goals and progress so you can review together each Sunday.</p></section>';
+ var showArch=ui.showArch;
+ AREAS.forEach(function(ar){
+  var gl=allGoals().filter(function(g){return g.area===ar.k&&!g.archived;});
+  h+='<section class="card"><div class="sec-h"><div class="area-h" style="--c:'+areaColor(ar.k)+'"><span class="dot"></span>'+ar.n+'</div><button class="btn ghost sm" data-act="goalNew" data-area="'+ar.k+'">'+ico('plus')+' Add</button></div>';
+  if(!gl.length)h+='<p class="muted small">No goals here yet.</p>';
+  gl.forEach(function(g){
+   var canEdit=g.by==='dad'?isParent:true;
+   h+='<div class="goal" style="--c:'+areaColor(g.area)+'"><span class="dot"></span><div class="g-main"><div class="g-t">'+esc(g.title)+(g.by==='dad'?' <span class="pill dad">Dad</span>':'')+(g.done?' <span class="pill good">Done</span>':'')+'</div><div class="g-s">'+esc(cadence(g))+'</div></div>'+(canEdit?'<button class="iconbtn" data-act="goalEdit" data-id="'+g.id+'" aria-label="Edit '+esc(g.title)+'">'+ico('edit')+'</button>':'<span></span>')+'</div>';
+  });
+  h+='</section>';
+ });
+ var arch=allGoals().filter(function(g){return g.archived;});
+ if(arch.length){
+  h+='<section class="card"><button class="acc" data-act="toggleArch"><span class="grow">Archived goals ('+arch.length+')</span>'+ico(showArch?'up':'down')+'</button>';
+  if(showArch)arch.forEach(function(g){h+='<div class="row between"><span>'+esc(g.title)+'</span>'+((g.by==='dad'&&!isParent)?'':'<button class="btn ghost sm" data-act="goalRestore" data-id="'+g.id+'">Restore</button>')+'</div>';});
+  h+='</section>';
+ }
+ return h;
+}
+function goalSheet(id,area,by){
+ var existing=id?findGoal(id):null;
+ var g=existing||{area:area||'spiritual',kind:'times',target:3,step:1,unit:''};
+ by=existing?existing.by:(by||'son');
+ var sp=g.special||'';
+ var sugg=!existing?(PRESETS[g.area]||[]).filter(function(p){return !allGoals().some(function(x){return x.title===p.title&&!x.archived;});}):[];
+ var h='<h2>'+(existing?'Edit goal':'New goal')+(by==='dad'?' (from Dad)':'')+'</h2>';
+ if(sugg.length)h+='<div><div class="lbl">Ideas for this area</div><div class="chips" id="sg">'+sugg.map(function(p,i){return '<button class="chip" data-sg="'+i+'">'+esc(p.title)+'</button>';}).join('')+'</div></div>';
+ h+='<div class="field"><label for="gt">Goal</label><input type="text" id="gt" value="'+esc(g.title||'')+'" placeholder="What do you want to do?"></div>'+
+ '<div class="field"><label for="ga">Area</label><select id="ga">'+AREAS.map(function(a){return '<option value="'+a.k+'"'+(a.k===g.area?' selected':'')+'>'+a.n+'</option>';}).join('')+'</select></div>';
+ if(sp!=='pmg')h+='<div class="field"><label for="gk">How often</label><select id="gk"'+(sp==='bom'?' disabled':'')+'><option value="daily"'+(g.kind==='daily'?' selected':'')+'>Every day</option><option value="times"'+(g.kind==='times'?' selected':'')+'>A number of times per week</option><option value="amount"'+(g.kind==='amount'?' selected':'')+'>An amount per week (chapters, dollars, minutes)</option><option value="once"'+(g.kind==='once'?' selected':'')+'>One time, with a due date</option></select></div>';
+ h+='<div id="gtgt" class="field"><label for="gn">Target per week</label><input type="number" id="gn" min="1" step="any" value="'+(g.target||1)+'"></div>'+
+ '<div id="gamt" class="row"><div class="field" style="flex:1"><label for="gu">Unit</label><input type="text" id="gu" value="'+esc(g.unit||'')+'" placeholder="chapters, $, minutes"></div><div class="field" style="flex:1"><label for="gs">Step for +</label><input type="number" id="gs" min="1" step="any" value="'+(g.step||1)+'"></div></div>'+
+ '<div id="gdue" class="field"><label for="gd">Due date</label><input type="date" id="gd" value="'+esc(g.due||'')+'"></div>';
+ if(sp==='bom')h+='<div class="field"><label for="gb">Book of Mormon chapters I have already read (about)</label><input type="number" id="gb" min="0" max="'+BOM_TOTAL+'" value="'+(S.core.bomStart||0)+'"></div>';
+ h+='<div class="row"><button class="btn" id="gsave" style="flex:1">Save goal</button><button class="btn ghost" data-act="closeSheet">Cancel</button></div>';
+ if(existing)h+='<button class="btn danger" id="garch">Archive this goal</button><p class="tiny muted">Archiving keeps your history and stops counting it going forward.</p>';
+ openSheet(h,function(b){
+  function sync(){
+   var kEl=b.querySelector('#gk'),k=kEl?kEl.value:g.kind;if(sp==='pmg')k='times';
+   b.querySelector('#gtgt').style.display=(k==='times'||k==='amount')&&sp!=='pmg'?'':'none';
+   b.querySelector('#gamt').style.display=k==='amount'?'':'none';
+   b.querySelector('#gdue').style.display=k==='once'?'':'none';
+   var lb=b.querySelector('#gtgt label');if(lb)lb.textContent=k==='amount'?'Target per week (total amount)':'Times per week';
+  }
+  var kEl=b.querySelector('#gk');if(kEl)kEl.addEventListener('change',sync);sync();
+  b.querySelectorAll('[data-sg]').forEach(function(btn){btn.addEventListener('click',function(){
+   var p=sugg[+btn.getAttribute('data-sg')];b.querySelector('#gt').value=p.title;
+   if(kEl&&!p.special){kEl.value=p.kind;}
+   b.querySelector('#gn').value=p.target||1;b.querySelector('#gu').value=p.unit||'';b.querySelector('#gs').value=p.step||1;
+   b.querySelector('#gt').dataset.special=p.special||'';sync();});});
+  b.querySelector('#gsave').addEventListener('click',function(){saveGoal(existing,by,sp);});
+  var ar=b.querySelector('#garch');if(ar)ar.addEventListener('click',function(){archiveGoal(existing,by,true);});
+ });
+}
+function saveGoal(existing,by,sp){
+ var b=$('#sheetBody'),title=b.querySelector('#gt').value.trim();
+ if(!title){toast('Give the goal a name.');return;}
+ if(by==='dad'?!isParent:!sonWrite())return;
+ var kEl=b.querySelector('#gk'),kind=sp==='pmg'?'times':(kEl?(kEl.disabled?'amount':kEl.value):'times');
+ var spNew=sp||b.querySelector('#gt').dataset.special||'';
+ var obj={title:title,area:b.querySelector('#ga').value,kind:kind,
+  target:kind==='daily'||kind==='once'?(kind==='daily'?7:1):Math.max(0.1,parseFloat(b.querySelector('#gn').value)||1),
+  unit:kind==='amount'?b.querySelector('#gu').value.trim():'',step:kind==='amount'?Math.max(0.1,parseFloat(b.querySelector('#gs').value)||1):1,
+  due:kind==='once'?b.querySelector('#gd').value:''};
+ if(sp==='pmg'){obj.target=1;}
+ var list=by==='dad'?(S.cfg.assigned=S.cfg.assigned||[]):S.core.goals;
+ if(existing){var g=list.filter(function(x){return x.id===existing.id;})[0];if(g)Object.assign(g,obj);}
+ else{obj.id=uid();obj.created=todayStr();if(spNew)obj.special=spNew;list.push(obj);}
+ var gb=b.querySelector('#gb');if(gb){S.core.bomStart=Math.max(0,Math.min(BOM_TOTAL,parseInt(gb.value,10)||0));touch('core');}
+ touch(by==='dad'?'cfg':'core');closeSheet();
+}
+function archiveGoal(g,by,on){
+ if(by==='dad'?!isParent:!sonWrite())return;
+ var list=by==='dad'?S.cfg.assigned:S.core.goals,x=list.filter(function(i){return i.id===g.id;})[0];if(!x)return;
+ x.archived=on;x.archivedAt=on?todayStr():'';touch(by==='dad'?'cfg':'core');closeSheet();
+}
+
+/* ---------- PROGRESS ---------- */
+function weeksInMonth(mk){
+ var out=[],cur=mondayOf(todayStr()),wk=mondayOf(mk+'-01');
+ for(var i=0;i<7;i++){var w=addDays(wk,7*i);if(monthKey(addDays(w,3))===mk&&w<=cur)out.push(w);}
+ return out;
+}
+function trendChart(){
+ var cur=mondayOf(todayStr()),pts=[],i;
+ for(i=7;i>=0;i--){var wk=addDays(cur,-7*i);pts.push({wk:wk,p:pct(agg([wk]).total)});}
+ var W=320,H=130,L=26,B=22,T=10,bw=24,gap=(W-L-8-bw*8)/7,s='';
+ [0,50,100].forEach(function(v){var y=T+(H-T-B)*(1-v/100);s+='<line class="gl" x1="'+L+'" x2="'+(W-4)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end">'+v+'</text>';});
+ pts.forEach(function(p,k){
+  var x=L+4+k*(bw+gap),v=p.p==null?0:Math.min(100,p.p),h=(H-T-B)*v/100,y=H-B-h;
+  if(p.p!=null){s+='<path d="M'+x+' '+(y+4)+'a4 4 0 0 1 4-4h'+(bw-8)+'a4 4 0 0 1 4 4V'+(H-B)+'H'+x+'Z" fill="'+(k===7?'var(--brass)':'var(--ink)')+'"><title>Week of '+esc(fmt(p.wk))+': '+p.p+'%</title></path>';
+   s+='<text x="'+(x+bw/2)+'" y="'+(y-3)+'" text-anchor="middle" style="fill:var(--ink);font-weight:600">'+p.p+'</text>';}
+  s+='<text x="'+(x+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(fmt(p.wk,{month:'numeric',day:'numeric'}))+'</text>';
+ });
+ return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Weekly goal completion for the last 8 weeks">'+s+'</svg>';
+}
+function heatMonth(mk){
+ var first=mk+'-01',dim=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate(),lead=(parse(first).getDay()+6)%7,T=todayStr(),start=S.core.startDate||T,h='';
+ DL.forEach(function(d){h+='<div class="hd">'+d+'</div>';});
+ for(var i=0;i<lead;i++)h+='<div></div>';
+ for(var d=1;d<=dim;d++){
+  var dt=mk+'-'+pad(d),sc=(dt<=T&&dt>=start)?dayScore(dt):null,bg='',col='';
+  if(sc!=null){var pcnt=Math.round(sc*100);bg='background:color-mix(in srgb,var(--good) '+(10+Math.round(sc*75))+'%,var(--surface2));';col=sc>0.55?'color:#fff;':'color:var(--ink);';}
+  h+='<div class="hc" style="'+bg+col+'" title="'+esc(fmt(dt))+(sc!=null?': '+Math.round(sc*100)+'% done':'')+'">'+d+'</div>';
+ }
+ return '<div class="heat">'+h+'</div>';
+}
+function viewProgress(){
+ var T=todayStr(),cur=mondayOf(T),h='',mode=ui.pmode,wk,mk,weeks,label,m;
+ if(mode==='week'){wk=ui.pwk||cur;weeks=[wk];label=wk===cur?'This week':'Week of '+fmt(wk,{month:'short',day:'numeric'});m=rangeMetrics(wk,addDays(wk,6));}
+ else{mk=ui.pmonth||monthKey(T);weeks=weeksInMonth(mk);label=fmtMonth(mk);var from=mk+'-01',to=mk+'-31';m=rangeMetrics(from,to);}
+ var a=agg(weeks);
+ h+='<section class="card"><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="pmode" data-m="week" aria-pressed="'+(mode==='week')+'">Weekly</button><button data-act="pmode" data-m="month" aria-pressed="'+(mode==='month')+'">Monthly</button></div>'+
+ '<div class="row between"><button class="iconbtn" data-act="pPrev" aria-label="Earlier">'+ico('left')+'</button><h2>'+esc(label)+'</h2><button class="iconbtn" data-act="pNext" aria-label="Later" '+(mode==='week'?(wk>=cur?'disabled':''):(mk>=monthKey(T)?'disabled':''))+'>'+ico('right')+'</button></div>'+
+ '<div class="hero">'+ring(pct(a.total))+'<div class="hero-t"><span class="big">'+(mode==='week'&&wk===cur?'On pace':'Goals hit')+'</span><span class="small muted num">'+fmtNum(a.total.done)+' of '+fmtNum(a.total.target)+' planned check-offs</span></div></div></section>';
+ h+='<section class="card"><h3>By area</h3><div class="bars">'+AREAS.map(function(ar){var p=pct(a.by[ar.k]);
+  return '<div class="bar-row" style="--c:'+areaColor(ar.k)+'"><span><span class="dot" style="display:inline-block;margin-right:6px"></span>'+ar.n+'</span><span class="tr"><i style="width:'+(p==null?0:Math.min(100,p))+'%"></i></span><span class="pv">'+pctTxt(p)+'</span></div>';}).join('')+'</div></section>';
+ // focus
+ var att=attention();
+ h+='<section class="card"><h3>Where to focus</h3><p class="small muted">Goals you are behind on over the last two weeks.</p>';
+ if(!att.length)h+='<p>Nothing is falling behind. Keep it up.</p>';
+ att.slice(0,6).forEach(function(x){var g=x.g;h+='<div class="goal" style="--c:'+areaColor(g.area)+'"><span class="dot"></span><div class="g-main"><div class="g-t">'+esc(g.title)+'</div><div class="g-s num">'+fmtNum(x.eff)+' of '+fmtNum(Math.round(x.exp*10)/10)+' expected. '+(x.last?'Last done '+esc(fmt(x.last)):'Not done yet')+'</div></div><span class="pill warn">'+Math.round(x.ratio*100)+'%</span></div>';});
+ h+='</section>';
+ // trend
+ h+='<section class="card"><h3>Last 8 weeks</h3>'+trendChart()+'<p class="tiny muted">Share of planned goal check-offs hit each week. The gold bar is this week, measured against where you should be by today.</p></section>';
+ // time mgmt
+ var st=stageFor(T),ss=stageStreak();
+ h+='<section class="card"><h3>Time management</h3><div class="tiles">'+
+ '<div class="tile"><b>'+(m.otPct==null?'–':m.otPct+'%')+'</b><span>On time'+(st.ot?' (target '+st.ot+'%)':'')+'</span></div>'+
+ '<div class="tile"><b>'+(m.elapsed?Math.round(100*m.routine/m.elapsed)+'%':'–')+'</b><span>Morning and evening on my own</span></div></div>'+
+ '<p class="small">Stage: <b>'+esc(st.label)+'</b>. '+(st.weeks?ss.n+' of '+st.weeks+' weeks in a row hitting the target.':daysLogged()+(daysLogged()===1?' day':' days')+' tracked so far. Aim for 14.')+'</p></section>';
+ // scripture
+ var cov=pmgCovered(),covN=Object.keys(cov).length,tot=bomTotal();
+ h+='<section class="card"><h3>Scripture progress</h3><div class="sec-h"><span>Book of Mormon</span><span class="small muted num">'+tot+' of '+BOM_TOTAL+'</span></div>'+meter(tot,BOM_TOTAL,'var(--c-spiritual)')+'<p class="small">'+bomProjection()+'</p>'+
+ '<div class="sec-h"><span>Preach My Gospel chapters read</span><span class="small muted num">'+covN+' of 13</span></div><div class="chips">'+PMG.map(function(t,i){return '<span class="chip" style="min-height:32px;padding:4px 10px;'+(cov[i+1]?'background:var(--c-spiritual);color:#fff':'')+'" title="'+esc(t)+'">'+(i+1)+'</span>';}).join('')+'</div></section>';
+ // heat
+ var hm=mode==='month'?mk:monthKey(wk);
+ h+='<section class="card"><h3>Daily follow-through, '+esc(fmtMonth(hm))+'</h3>'+heatMonth(hm)+'<p class="tiny muted">Darker green means more of that day’s checklist and daily goals were done.</p></section>';
+ h+='<section class="card flat">'+'<blockquote class="quote"><p>“When performance is measured, performance improves. When performance is measured and reported, the rate of improvement accelerates.”</p><footer>President Thomas S. Monson</footer></blockquote>'+'</section>';
+ return h;
+}
+
+/* ---------- SKILLS ---------- */
+function viewSkills(){
+ var h='',c=skillCounts(),T=todayStr(),mk=monthKey(T);
+ h+='<section class="card"><h3>Mission-ready skills</h3><p class="small muted">A growth tool, not a pass or fail test. For each skill choose Not yet, With help, or On my own. A skill counts as independent when you do it consistently without someone reminding you.</p>'+
+ '<div class="tiles"><div class="tile"><b style="color:var(--good)">'+c[2]+'</b><span>On my own of '+c.total+'</span></div><div class="tile"><b style="color:var(--warn)">'+c[1]+'</b><span>With help</span></div><div class="tile"><b style="color:var(--bad)">'+c[0]+'</b><span>Not yet</span></div><div class="tile"><b class="muted">'+c.u+'</b><span>Not rated</span></div></div>'+
+ '<div class="chips">'+[['all','All'],['0','Not yet'],['1','With help'],['2','On my own'],['u','Not rated']].map(function(f){return '<button class="chip" data-act="skFilter" data-f="'+f[0]+'" aria-pressed="'+(ui.fil===f[0])+'">'+f[1]+'</button>';}).join('')+'</div></section>';
+ SKILLS.forEach(function(cat){
+  var cc=cat.list.filter(function(s){return S.core.skills[s.id]===2;}).length,open=!!ui.open[cat.id];
+  h+='<section class="card"><button class="acc" data-act="skOpen" data-id="'+cat.id+'" aria-expanded="'+open+'"><span class="grow">'+esc(cat.n)+'</span><span class="cnt num">'+cc+'/'+cat.list.length+'</span>'+ico(open?'up':'down')+'</button>';
+  if(open){
+   if(cat.note)h+='<p class="small muted">'+esc(cat.note)+'</p>';
+   var shown=0;
+   cat.list.forEach(function(s){
+    var v=S.core.skills[s.id],isU=!(v===0||v===1||v===2);
+    if(ui.fil!=='all'&&String(ui.fil==='u'?(isU?'u':'x'):v)!==ui.fil)return;
+    shown++;
+    h+='<div class="skill"><div>'+esc(s.t)+'</div>'+segHtml('skill',s.id,v)+'</div>';
+   });
+   if(!shown)h+='<p class="muted small">Nothing matches this filter.</p>';
+  }
+  h+='</section>';
+ });
+ // monthly check-in
+ var hist=S.core.skillHist||{},cur=hist[mk],months=Object.keys(hist).sort();
+ h+='<section class="card"><h3>Monthly check-in</h3><p class="small muted">Reassess once a month. Save a snapshot so you can see growth over time.</p>'+
+ '<div class="field"><label for="mc1">Strongest new skill</label><input type="text" id="mc1" value="'+esc(cur&&cur.strongest||'')+'"></div>'+
+ '<div class="field"><label for="mc2">Skill still needing help</label><input type="text" id="mc2" value="'+esc(cur&&cur.needs||'')+'"></div>'+
+ '<div class="field"><label for="mc3">Next small change</label><input type="text" id="mc3" value="'+esc(cur&&cur.next||'')+'"></div>'+
+ '<button class="btn" data-act="snapSkills">'+(cur?'Update':'Save')+' '+esc(fmtMonth(mk))+' check-in</button>';
+ if(months.length)h+='<div class="bars" style="margin-top:4px">'+months.map(function(k){var s=hist[k],own=Object.keys(s.lv||{}).filter(function(x){return s.lv[x]===2;}).length,tt=c.total;
+  return '<div class="bar-row" style="--c:var(--good);grid-template-columns:100px 1fr 54px"><span>'+esc(fmt(k+'-01',{month:'short',year:'2-digit'}))+'</span><span class="tr"><i style="width:'+Math.round(100*own/tt)+'%"></i></span><span class="pv">'+own+'/'+tt+'</span></div>';}).join('')+'</div><p class="tiny muted">Skills rated On my own at each check-in.</p>';
+ h+='</section>';
+ // milestones
+ var ss=stageStreak(),stg=stages();
+ h+='<section class="card"><h3>Training milestones</h3><p class="small muted">Build skills in stages from November 2026 to departure. The app counts your on-time rate and routines for you. Check off each milestone when you earn it.</p>'+
+ stg.map(function(s){
+  var isCur=s.id===ss.st.id,html='<div class="note" style="'+(isCur?'':'border-left-color:var(--line);background:var(--surface2)')+'"><div class="row between"><b>'+esc(s.label)+'</b>'+(isCur?'<span class="pill good">Current stage</span>':'')+'</div><p class="small" style="margin:4px 0 8px">'+esc(s.goal)+'</p>';
+  if(isCur&&s.weeks)html+='<p class="small num" style="margin-bottom:8px">Weeks in a row hitting target: <b>'+ss.n+' of '+s.weeks+'</b>. This week so far: '+(ss.thisWeek?'on target':'not yet')+'.</p>';
+  if(isCur&&!s.weeks)html+='<p class="small num" style="margin-bottom:8px">Days tracked: <b>'+daysLogged()+'</b></p>';
+  html+=s.checks.map(function(ck,i){var key=s.id+':'+i,on=!!S.core.milestones[key];return '<button class="check-row" style="min-height:44px;padding:4px 0" data-act="mile" data-key="'+key+'" aria-pressed="'+on+'"><span class="chk big '+(on?'on':'')+'">'+ico('check')+'</span><span>'+esc(ck)+'</span></button>';}).join('');
+  return html+'</div>';}).join('<div style="height:8px"></div>')+
+ '<p class="tiny muted">Percentages are training targets, not official missionary requirements.</p></section>';
+ // agreement
+ h+='<section class="card"><h3>Parent and teen agreement</h3><p class="small">We will use one short weekly review rather than repeated day-to-day lectures. We will agree on what counts as a reminder. Parents can offer support tools, but the teen owns the plan and the alarms. As independence improves, parents reduce prompts.</p>'+
+ '<div class="switch"><span>I agree (teen)</span><button data-act="agree" data-who="son" aria-pressed="'+!!S.core.agree+'" aria-label="Teen agrees"></button></div>'+
+ '<div class="switch"><span>I agree (parent)</span><button data-act="agree" data-who="dad" aria-pressed="'+!!S.cfg.agree+'" aria-label="Parent agrees"></button></div></section>';
+ return h;
+}
+
+/* ---------- PARENT ---------- */
+function agenda(wk){
+ var m=rangeMetrics(wk,addDays(wk,6)),a=agg([wk]),w=getWeek(wk)||{},att=attention(),sc=skillCounts(),next=addDays(wk,7);
+ var L=['Sunday sit-down, week of '+fmt(wk,{month:'short',day:'numeric'}),''];
+ L.push('1. Numbers: on time '+(m.otPct==null?'no data':m.ot+'/'+m.tot+' ('+m.otPct+'%)')+'; mornings on his own '+m.am+'/'+m.elapsed+'; goals '+pctTxt(pct(a.total))+' on pace.');
+ L.push('2. Wins: '+(w.worked||'ask what worked')+'.');
+ L.push('3. Obstacle: '+(w.obstacle||'ask what got in the way')+'.');
+ L.push('4. One change to test: '+(w.change||'pick one together')+'.');
+ if(att.length)L.push('5. Behind on: '+att.slice(0,3).map(function(x){return x.g.title;}).join('; ')+'.');
+ L.push('6. Next week: Preach My Gospel chapter '+pmgFor(next)+' ('+PMG[pmgFor(next)-1]+').');
+ L.push('7. Skills: '+sc[2]+' of '+sc.total+' rated On my own. Pick one to move from Not yet to With help.');
+ return L.join('\n');
+}
+function viewParent(){
+ var T=todayStr(),cur=mondayOf(T),wk=ui.pwk2||cur,h='',editSon=!!LS.get('editSon');
+ h+='<section class="card"><div class="sec-h"><h2>Dad’s view</h2><span class="pill dad">Admin</span></div><p class="small muted">This is his live data. The other tabs show his screens and are read-only for you unless you switch on editing.</p>'+
+ '<div class="switch"><span class="small">Let me edit his data from this phone</span><button data-act="editSon" aria-pressed="'+editSon+'" aria-label="Allow editing his data"></button></div></section>';
+ if(!S.core.onboarded){
+  h+='<section class="card"><h3>He has not started yet</h3><p>Once he opens the app and picks his goals, everything shows up here. You can also set it up with him now.</p><button class="btn" data-act="runOnboard">Set it up with him</button></section>';
+ }
+ var la=lastActive();
+ var m=rangeMetrics(wk,addDays(wk,6)),a=agg([wk]);
+ h+='<section class="card"><div class="row between"><button class="iconbtn" data-act="pwkPrev" aria-label="Previous week">'+ico('left')+'</button><div style="text-align:center"><h3>'+(wk===cur?'This week':'Week of '+esc(fmt(wk,{month:'short',day:'numeric'})))+'</h3><div class="small muted">Last activity: '+(la?esc(fmt(la)):'none yet')+'</div></div><button class="iconbtn" data-act="pwkNext" aria-label="Next week" '+(wk>=cur?'disabled':'')+'>'+ico('right')+'</button></div>'+
+ '<div class="tiles"><div class="tile"><b>'+pctTxt(pct(a.total))+'</b><span>Goals on pace</span></div><div class="tile"><b>'+(m.otPct==null?'–':m.otPct+'%')+'</b><span>On time ('+m.ot+' of '+m.tot+')</span></div><div class="tile"><b>'+m.am+'/'+m.elapsed+'</b><span>Mornings on his own</span></div><div class="tile"><b>'+(m.chkN?Math.round(100*m.chk/m.chkN)+'%':'–')+'</b><span>Checklist completion</span></div></div>'+
+ '<div class="bars">'+AREAS.map(function(ar){var p=pct(a.by[ar.k]);return '<div class="bar-row" style="--c:'+areaColor(ar.k)+'"><span><span class="dot" style="display:inline-block;margin-right:6px"></span>'+ar.n+'</span><span class="tr"><i style="width:'+(p==null?0:Math.min(100,p))+'%"></i></span><span class="pv">'+pctTxt(p)+'</span></div>';}).join('')+'</div></section>';
+ // needs
+ var att=attention(),sk=[];
+ SKILLS.forEach(function(cat){cat.list.forEach(function(s){if(S.core.skills[s.id]===0)sk.push({c:cat.n,t:s.t});});});
+ h+='<section class="card"><h3>Where he needs help</h3>';
+ if(att.length)att.slice(0,5).forEach(function(x){h+='<div class="goal" style="--c:'+areaColor(x.g.area)+'"><span class="dot"></span><div class="g-main"><div class="g-t">'+esc(x.g.title)+'</div><div class="g-s num">'+fmtNum(x.eff)+' of '+fmtNum(Math.round(x.exp*10)/10)+' over two weeks. '+(x.last?'Last done '+esc(fmt(x.last)):'Not done yet')+'</div></div><span class="pill warn">'+Math.round(x.ratio*100)+'%</span></div>';});
+ else h+='<p class="small muted">No goals falling behind.</p>';
+ h+='<div class="lbl">Skills he rated Not yet ('+sk.length+')</div>'+(sk.length?sk.slice(0,6).map(function(x){return '<div class="small">'+esc(x.t)+' <span class="muted">('+esc(x.c)+')</span></div>';}).join(''):'<p class="small muted">None rated Not yet.</p>')+'</section>';
+ // reflection
+ var w=getWeek(wk)||{};
+ h+='<section class="card"><h3>His weekly review</h3>'+['goal:Personal goal','worked:What worked','obstacle:Biggest obstacle','change:One change next week'].map(function(x){var p=x.split(':');return '<div><div class="lbl">'+p[1]+'</div><div>'+(w[p[0]]?esc(w[p[0]]):'<span class="muted">Not written yet</span>')+'</div></div>';}).join('')+
+ (w.pmgNote?'<div><div class="lbl">Preach My Gospel takeaway</div><div>'+esc(w.pmgNote)+'</div></div>':'')+'</section>';
+ // agenda
+ h+='<section class="card"><h3>Sunday sit-down agenda</h3><pre style="white-space:pre-wrap;font:inherit;margin:0" class="small">'+esc(agenda(wk))+'</pre><button class="btn ghost" data-act="copyAgenda" data-wk="'+wk+'">Copy agenda</button></section>';
+ // note
+ var nt=S.cfg.notes&&S.cfg.notes[wk];
+ h+='<section class="card"><h3>Note for him this week</h3><p class="small muted">He sees this at the top of his Week tab.</p><textarea id="dadnote" rows="3" data-in="dadNote" data-wk="'+wk+'">'+esc(nt&&nt.text||'')+'</textarea></section>';
+ // assigned
+ var as=(S.cfg.assigned||[]);
+ h+='<section class="card"><div class="sec-h"><h3>Goals from you</h3><button class="btn ghost sm" data-act="dadGoalNew">'+ico('plus')+' Add</button></div><p class="small muted">He cannot edit or remove these. They count in his totals.</p>'+
+ (as.length?as.map(function(g){return '<div class="goal" style="--c:'+areaColor(g.area)+'"><span class="dot"></span><div class="g-main"><div class="g-t">'+esc(g.title)+(g.archived?' (archived)':'')+'</div><div class="g-s">'+esc(AREAS.filter(function(x){return x.k===g.area;})[0].n)+', '+esc(cadence(g))+'</div></div><button class="iconbtn" data-act="goalEdit" data-id="'+g.id+'" aria-label="Edit">'+ico('edit')+'</button></div>';}).join(''):'<p class="small muted">None yet.</p>')+'</section>';
+ // settings
+ h+='<section class="card"><button class="acc" data-act="psetToggle"><span class="grow">Settings you can change</span>'+ico(ui.pset?'up':'down')+'</button>';
+ if(ui.pset){
+  var pc=pmgFor(cur),pn=pmgFor(addDays(cur,7));
+  h+='<div class="field"><label for="cd">Departure date (placeholder: edit when known)</label><input type="date" id="cd" data-in="cfgDep" value="'+esc(S.cfg.departure)+'"></div>'+
+  '<div class="field"><label for="po1">Preach My Gospel chapter, this week</label><select id="po1" data-in="pmgOver" data-wk="'+cur+'">'+PMG.map(function(t,i){return '<option value="'+(i+1)+'"'+(pc===i+1?' selected':'')+'>'+(i+1)+'. '+esc(t)+'</option>';}).join('')+'</select></div>'+
+  '<div class="field"><label for="po2">Preach My Gospel chapter, next week</label><select id="po2" data-in="pmgOver" data-wk="'+addDays(cur,7)+'">'+PMG.map(function(t,i){return '<option value="'+(i+1)+'"'+(pn===i+1?' selected':'')+'>'+(i+1)+'. '+esc(t)+'</option>';}).join('')+'</select></div>'+
+  '<p class="tiny muted">Chapters advance one per week from 23 Nov 2026 and repeat after chapter 13. Override any week here.</p>'+
+  '<div class="lbl">Daily checklist (he sees these every day)</div>'+checkItems().map(function(it,i){return '<div class="row"><input type="text" data-in="chkText" data-i="'+i+'" value="'+esc(it.t)+'" aria-label="Checklist item '+(i+1)+'">'+(it.metric?'<span class="pill" title="Feeds a scorecard measure">'+({am:'AM',plan:'Plan',pm:'PM'})[it.metric]+'</span>':'<button class="iconbtn" data-act="chkDel" data-i="'+i+'" aria-label="Remove item">'+ico('minus')+'</button>')+'</div>';}).join('')+
+  '<button class="btn ghost sm" data-act="chkAdd">'+ico('plus')+' Add checklist item</button>'+
+  '<div class="lbl">On-time targets by stage (%)</div>'+stages().map(function(s,i){return '<div class="row between"><span class="small">'+esc(s.label)+'</span><input type="number" style="width:90px" min="0" max="100" data-in="stageOt" data-i="'+i+'" value="'+s.ot+'" aria-label="On-time target for '+esc(s.label)+'"></div>';}).join('')+
+  '<button class="btn ghost" data-act="exportData">Back up all data (copy)</button>';
+  if(!remoteDb)h+='<div class="switch"><span class="small">Show this tab on this phone</span><button data-act="parentForce" aria-pressed="'+!!LS.get('parentForce')+'" aria-label="Force parent view"></button></div>';
+ }
+ h+='</section>';
+ return h;
+}
+
+/* ---------- ONBOARDING ---------- */
+var ob={sel:null};
+function needOnboard(){return !S.core.onboarded&&(!isParent||ui.runOb);}
+function viewOnboard(){
+ if(!ob.sel){ob.sel={};AREAS.forEach(function(a){PRESETS[a.k].forEach(function(p,i){if(p.pre)ob.sel[a.k+i]=1;});});}
+ var h='<div class="ob"><div class="title"><span class="wm">Measured</span><blockquote class="quote"><p>“When performance is measured, performance improves. When performance is measured and reported, the rate of improvement accelerates.”</p><footer>President Thomas S. Monson</footer></blockquote></div><h1>Build your mission prep plan.</h1><p class="muted">Pick the goals you want to work on. You can change anything later. Your dad can see your goals and progress, and you will review them together each Sunday.</p>'+
+ '<div class="field"><label for="obn">Your first name</label><input type="text" id="obn" value="'+esc(S.core.name||'Mac')+'" placeholder="First name" autocomplete="given-name"></div>'+
+ '<div class="field"><label for="obb">Book of Mormon chapters you have already read (about)</label><input type="number" id="obb" min="0" max="'+BOM_TOTAL+'" value="'+(S.core.bomStart||0)+'"></div>';
+ AREAS.forEach(function(ar){
+  h+='<div><div class="area-h" style="--c:'+areaColor(ar.k)+';margin-bottom:8px"><span class="dot"></span>'+ar.n+'</div>'+PRESETS[ar.k].map(function(p,i){var on=!!ob.sel[ar.k+i];
+   return '<button class="pick" style="--c:'+areaColor(ar.k)+'" data-act="obPick" data-key="'+ar.k+i+'" aria-pressed="'+on+'"><span class="box">'+ico('check')+'</span><span><span class="g-t" style="display:block">'+esc(p.title)+'</span><span class="g-s">'+esc(cadence(p))+'</span></span></button>';}).join('')+'</div>';
+ });
+ h+='<button class="btn brass" data-act="obStart">Start</button></div>';
+ return h;
+}
+
+/* ---------- ROOT RENDER ---------- */
+var views={today:viewToday,week:viewWeek,goals:viewGoals,progress:viewProgress,skills:viewSkills,parent:viewParent};
+function render(){
+ var root=$('#app');
+ if(ui.booting&&LS.get('token')){root.innerHTML='<div class="ob"><p class="muted">Loading\u2026</p></div>';return;}
+ if(needOnboard()){root.innerHTML=viewOnboard();return;}
+ if(ui.tab==='parent'&&!isParent)ui.tab='today';
+ var sc=window.scrollY;
+ root.innerHTML=header()+'<main id="view">'+views[ui.tab]()+'</main>'+navBar();
+ window.scrollTo(0,sc);
+ if(ui.timer&&!ui.timer.done)startTimerTick();
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+function setVal(date,gid,v){var d=dayRW(date);d.g=d.g||{};if(v)d.g[gid]=v;else delete d.g[gid];}
+var A={
+ nav:function(el){ui.tab=el.dataset.tab;if(location.hash!=='#'+ui.tab){try{location.hash=ui.tab;}catch(e){}}render();window.scrollTo(0,0);},
+ closeSheet:function(){closeSheet();},
+ me:function(){
+  openSheet('<h2>Me</h2><div class="field"><label for="mn">My name</label><input type="text" id="mn" value="'+esc(S.core.name)+'"></div><button class="btn" id="mns">Save name</button>'+
+   '<p class="small muted">Sync status: <b>'+({synced:'Synced to the shared app',saving:'Saving',local:'Saved on this phone only',error:'Problem syncing'})[ui.sync]+'</b>'+(ui.sync==='local'?'. Open the invite link Dad sent you so he can see your progress.':'')+(ui.syncErr?'<br>'+esc(ui.syncErr):'')+'</p>'+
+   (ui.sync==='local'?'<div class="field"><label for="cc">Invite link or code from Dad</label><input type="text" id="cc" placeholder="Paste here"></div><button class="btn" id="ccb">Connect</button>':'')+'<button class="btn ghost" data-act="copyWeek" data-wk="'+mondayOf(todayStr())+'">Copy my week to send to Dad</button><button class="btn ghost" data-act="exportData">Back up my data (copy)</button><button class="btn ghost" data-act="closeSheet">Close</button>',
+   function(b){var cb=b.querySelector('#ccb');if(cb)cb.addEventListener('click',function(){connectCode(b.querySelector('#cc').value);});b.querySelector('#mns').addEventListener('click',function(){if(!sonWrite())return;S.core.name=b.querySelector('#mn').value.trim();touch('core');closeSheet();});});
+ },
+ backToday:function(){ui.date=null;render();},
+ tgGoal:function(el){
+  if(!sonWrite())return;var g=findGoal(el.dataset.id),date=ui.date||todayStr();
+  if(g.special==='pmg'){var wk=mondayOf(date),w=weekRW(wk);w.pmg=w.pmg||{ch:pmgFor(wk)};w.pmg.done=!w.pmg.done;w.pmg.ch=w.pmg.ch||pmgFor(wk);touch('log-'+monthKey(wk));render();return;}
+  var cur=getDay(date),on=cur&&cur.g&&cur.g[g.id];setVal(date,g.id,on?0:1);saveDay(date);
+ },
+ stepGoal:function(el){
+  if(!sonWrite())return;var g=findGoal(el.dataset.id),date=ui.date||todayStr(),d=getDay(date),v=(d&&d.g&&d.g[g.id])||0;
+  v=Math.max(0,Math.round((v+parseFloat(el.dataset.d))*100)/100);setVal(date,g.id,v);saveDay(date);
+ },
+ numGoal:function(el){
+  if(!sonWrite())return;var g=findGoal(el.dataset.id),date=el.dataset.date,d=getDay(date),v=(d&&d.g&&d.g[g.id])||0;
+  openSheet('<h3>'+esc(g.title)+'</h3><div class="field"><label for="nv">Amount on '+esc(fmt(date))+(g.unit?' ('+esc(g.unit)+')':'')+'</label><input type="number" id="nv" min="0" step="any" value="'+v+'"></div><div class="row"><button class="btn" id="nvs" style="flex:1">Save</button><button class="btn ghost" data-act="closeSheet">Cancel</button></div>',function(b){
+   var inp=b.querySelector('#nv');inp.focus();inp.select();
+   b.querySelector('#nvs').addEventListener('click',function(){setVal(date,g.id,Math.max(0,parseFloat(inp.value)||0));touch('log-'+monthKey(date));closeSheet();});});
+ },
+ gridTap:function(el){
+  if(!sonWrite())return;var g=findGoal(el.dataset.id),date=el.dataset.date;
+  if(g.kind==='amount'){A.numGoal({dataset:{id:g.id,date:date}});return;}
+  var d=getDay(date),on=d&&d.g&&d.g[g.id];setVal(date,g.id,on?0:1);saveDay(date);
+ },
+ tgChk:function(el){if(!sonWrite())return;var date=ui.date||todayStr(),d=dayRW(date);d.c=d.c||{};if(d.c[el.dataset.id])delete d.c[el.dataset.id];else d.c[el.dataset.id]=1;saveDay(date);},
+ tgTop:function(el){if(!sonWrite())return;var date=ui.date||todayStr(),d=dayRW(date),i=+el.dataset.i;d.top=d.top||[];d.top[i]=d.top[i]||{t:'',d:false};d.top[i].d=!d.top[i].d;saveDay(date);},
+ ot:function(el){if(!sonWrite())return;var date=ui.date||todayStr(),d=dayRW(date),k=el.dataset.k;d[k]=Math.max(0,(d[k]||0)+parseInt(el.dataset.d,10));saveDay(date);},
+ tgOnce:function(el){if(!sonWrite())return;var g=S.core.goals.filter(function(x){return x.id===el.dataset.id;})[0];if(!g){toast('Ask Dad to mark this one.');return;}g.done=true;g.doneAt=todayStr();touch('core');render();toast('Goal finished.');},
+ timer:function(el){var m=+el.dataset.min||5;ui.timer={end:Date.now()+m*60000,done:false};render();},
+ timerStop:function(){ui.timer=null;clearInterval(tmrInt);render();},
+ goalNew:function(el){if(!sonWrite())return;goalSheet(null,el.dataset&&el.dataset.area,'son');},
+ goalEdit:function(el){var g=findGoal(el.dataset.id);if(!g)return;if(g.by==='dad'?!isParent:!sonWrite())return;goalSheet(g.id,null,g.by);},
+ goalRestore:function(el){var g=findGoal(el.dataset.id);archiveGoal(g,g.by,false);},
+ toggleArch:function(){ui.showArch=!ui.showArch;render();},
+ dadGoalNew:function(){if(!isParent)return;goalSheet(null,'spiritual','dad');},
+ wkPrev:function(){ui.wk=addDays(ui.wk||mondayOf(todayStr()),-7);render();},
+ wkNext:function(){var n=addDays(ui.wk||mondayOf(todayStr()),7);if(n<=mondayOf(todayStr()))ui.wk=n;render();},
+ wkNow:function(){ui.wk=null;render();},
+ pmgDone:function(el){if(!sonWrite())return;var wk=el.dataset.wk,w=weekRW(wk);w.pmg=w.pmg||{ch:pmgFor(wk)};w.pmg.done=!w.pmg.done;touch('log-'+monthKey(wk));render();},
+ ind:function(el){if(!sonWrite())return;var wk=el.dataset.wk,w=weekRW(wk);w.ind=w.ind||{};w.ind[el.dataset.id]=+el.dataset.lvl;touch('log-'+monthKey(wk));render();},
+ copyWeek:function(el){copyText(weekSummaryText(el.dataset.wk));},
+ copyAgenda:function(el){copyText(agenda(el.dataset.wk));},
+ pmode:function(el){ui.pmode=el.dataset.m;render();},
+ pPrev:function(){if(ui.pmode==='week')ui.pwk=addDays(ui.pwk||mondayOf(todayStr()),-7);else{var mk=ui.pmonth||monthKey(todayStr());ui.pmonth=monthKey(addDays(mk+'-01',-1));}render();},
+ pNext:function(){if(ui.pmode==='week'){var n=addDays(ui.pwk||mondayOf(todayStr()),7);if(n<=mondayOf(todayStr()))ui.pwk=n;}else{var mk=ui.pmonth||monthKey(todayStr()),n2=monthKey(addDays(mk+'-28',7));if(n2<=monthKey(todayStr()))ui.pmonth=n2;}render();},
+ skFilter:function(el){ui.fil=el.dataset.f;var open=ui.open;SKILLS.forEach(function(c){open[c.id]=true;});render();},
+ skOpen:function(el){ui.open[el.dataset.id]=!ui.open[el.dataset.id];render();},
+ skill:function(el){if(!sonWrite())return;var id=el.dataset.id,l=+el.dataset.lvl;if(S.core.skills[id]===l)delete S.core.skills[id];else S.core.skills[id]=l;touch('core');render();},
+ snapSkills:function(){
+  if(!sonWrite())return;var mk=monthKey(todayStr());S.core.skillHist=S.core.skillHist||{};
+  S.core.skillHist[mk]={at:todayStr(),lv:Object.assign({},S.core.skills),strongest:$('#mc1').value.trim(),needs:$('#mc2').value.trim(),next:$('#mc3').value.trim()};touch('core');render();toast('Check-in saved.');
+ },
+ mile:function(el){if(!sonWrite())return;var k=el.dataset.key;if(S.core.milestones[k])delete S.core.milestones[k];else S.core.milestones[k]=todayStr();touch('core');render();},
+ agree:function(el){
+  if(el.dataset.who==='dad'){if(!isParent){toast('Only a parent can check this one.');return;}S.cfg.agree=!S.cfg.agree;touch('cfg');}
+  else{if(!sonWrite())return;S.core.agree=!S.core.agree;touch('core');}render();
+ },
+ editSon:function(){LS.set('editSon',!LS.get('editSon'));render();},
+ parentForce:function(){LS.set('parentForce',!LS.get('parentForce'));isParent=!!LS.get('parentForce');render();},
+ psetToggle:function(){ui.pset=!ui.pset;render();},
+ pwkPrev:function(){ui.pwk2=addDays(ui.pwk2||mondayOf(todayStr()),-7);render();},
+ pwkNext:function(){var n=addDays(ui.pwk2||mondayOf(todayStr()),7);if(n<=mondayOf(todayStr()))ui.pwk2=n;render();},
+ runOnboard:function(){ui.runOb=true;ob.sel=null;render();},
+ chkAdd:function(){if(!isParent)return;S.cfg.check=clone(checkItems());S.cfg.check.push({id:'c'+uid(),t:'New checklist item',s:''});touch('cfg');render();},
+ chkDel:function(el){if(!isParent)return;S.cfg.check=clone(checkItems());S.cfg.check.splice(+el.dataset.i,1);touch('cfg');render();},
+ exportData:function(){copyText(JSON.stringify({core:S.core,cfg:S.cfg,logs:S.logs}));},
+ obPick:function(el){ob.sel[el.dataset.key]=ob.sel[el.dataset.key]?0:1;var n=$('#obn'),b=$('#obb'),nv=n&&n.value,bv=b&&b.value;render();if(nv!=null)$('#obn').value=nv;if(bv!=null)$('#obb').value=bv;},
+ obStart:function(){
+  var name=$('#obn').value.trim();if(!name){toast('Add your first name first.');$('#obn').focus();return;}
+  S.core.name=name;S.core.bomStart=Math.max(0,Math.min(BOM_TOTAL,parseInt($('#obb').value,10)||0));S.core.startDate=todayStr();S.core.onboarded=true;
+  AREAS.forEach(function(a){PRESETS[a.k].forEach(function(p,i){if(ob.sel[a.k+i]){var g={id:uid(),title:p.title,area:a.k,kind:p.kind,target:p.kind==='daily'?7:(p.target||1),unit:p.unit||'',step:p.step||1,due:'',created:todayStr()};if(p.special)g.special=p.special;S.core.goals.push(g);}});});
+  ui.runOb=false;ui.tab='today';touch('core');render();
+ }
+};
+var I={
+ top:function(el){if(!sonWrite())return;var date=ui.date||todayStr(),d=dayRW(date),i=+el.dataset.i;d.top=d.top||[];d.top[i]=d.top[i]||{t:'',d:false};d.top[i].t=el.value;touch('log-'+monthKey(date));render();},
+ tomTop:function(el){if(!sonWrite())return;var date=el.dataset.date,d=dayRW(date),i=+el.dataset.i;d.top=d.top||[];d.top[i]=d.top[i]||{t:'',d:false};d.top[i].t=el.value;touch('log-'+monthKey(date));},
+ wk:function(el){if(!sonWrite())return;var wk=el.dataset.wk,w=weekRW(wk);w[el.dataset.f]=el.value;touch('log-'+monthKey(wk));},
+ dadNote:function(el){if(!isParent)return;S.cfg.notes=S.cfg.notes||{};S.cfg.notes[el.dataset.wk]={text:el.value,at:todayStr()};touch('cfg');toast('Note saved.');},
+ cfgDep:function(el){if(!isParent||!el.value)return;S.cfg.departure=el.value;touch('cfg');render();},
+ pmgOver:function(el){if(!isParent)return;S.cfg.pmgOver=S.cfg.pmgOver||{};S.cfg.pmgOver[el.dataset.wk]=+el.value;touch('cfg');render();},
+ chkText:function(el){if(!isParent)return;S.cfg.check=clone(checkItems());S.cfg.check[+el.dataset.i].t=el.value;touch('cfg');},
+ stageOt:function(el){if(!isParent)return;S.cfg.stages=clone(stages());S.cfg.stages[+el.dataset.i].ot=Math.max(0,Math.min(100,parseInt(el.value,10)||0));touch('cfg');}
+};
+document.addEventListener('click',function(e){
+ var el=e.target.closest('[data-act]');if(!el||el.disabled)return;
+ var f=A[el.dataset.act];if(f){e.preventDefault();f(el,e);}
+});
+document.addEventListener('change',function(e){
+ var el=e.target.closest('[data-in]');if(!el)return;var f=I[el.dataset.in];if(f)f(el);
+});
+window.addEventListener('hashchange',function(){var h=location.hash.replace('#','');if(views[h]&&(h!=='parent'||isParent)&&h!==ui.tab){ui.tab=h;render();}});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(function(){
+ try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
+ loadLocal();
+ var h=location.hash.replace('#','');if(views[h])ui.tab=h;
+ if(LS.get('parentForce'))isParent=true;
+ render();
+ initRemote();
+})();
+</script>
+</body>
+</html>
