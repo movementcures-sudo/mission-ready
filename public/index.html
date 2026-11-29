@@ -1033,7 +1033,7 @@ var ob={sel:null};
 function needOnboard(){return !S.core.onboarded&&(!isParent||ui.runOb);}
 function viewOnboard(){
  if(!ob.sel){ob.sel={};AREAS.forEach(function(a){PRESETS[a.k].forEach(function(p,i){if(p.pre)ob.sel[a.k+i]=1;});});}
- var h='<div class="ob"><div class="title"><span class="wm">Measured</span><blockquote class="quote"><p>“When performance is measured, performance improves. When performance is measured and reported, the rate of improvement accelerates.”</p><footer>President Thomas S. Monson</footer></blockquote></div><h1>Build your mission prep plan.</h1><p class="muted">Pick the goals you want to work on. You can change anything later. Your dad can see your goals and progress, and you will review them together each Sunday.</p>'+
+ var h='<div class="ob"><div class="title"><span class="wm">Measured</span><blockquote class="quote"><p>“When performance is measured, performance improves. When performance is measured and reported, the rate of improvement accelerates.”</p><footer>President Thomas S. Monson</footer></blockquote></div>'+(LS.get('token')?'':'<div class="card"><h3>Already have an invite link?</h3><p class="small muted">If Dad or Mac sent you a link, paste it here once to connect this app. Otherwise, skip this and set up below.</p><div class="field"><input type="text" id="icc" placeholder="Paste invite link here" aria-label="Invite link"></div><button class="btn" data-act="connectInvite">Connect</button></div>')+'<h1>Build your mission prep plan.</h1><p class="muted">Pick the goals you want to work on. You can change anything later. Your dad can see your goals and progress, and you will review them together each Sunday.</p>'+
  '<div class="field"><label for="obn">Your first name</label><input type="text" id="obn" value="'+esc(S.core.name||'Mac')+'" placeholder="First name" autocomplete="given-name"></div>'+
  '<div class="field"><label for="obb">Book of Mormon chapters you have already read (about)</label><input type="number" id="obb" min="0" max="'+BOM_TOTAL+'" value="'+(S.core.bomStart||0)+'"></div>';
  AREAS.forEach(function(ar){
@@ -1140,6 +1140,7 @@ var A={
   try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}catch(e){}
   Promise.all(p).then(done,done);setTimeout(done,3000);
  },
+ connectInvite:function(){var i=$('#icc');connectCode(i&&i.value);},
  exportData:function(){copyText(JSON.stringify({core:S.core,cfg:S.cfg,logs:S.logs}));},
  obPick:function(el){ob.sel[el.dataset.key]=ob.sel[el.dataset.key]?0:1;var n=$('#obn'),b=$('#obb'),nv=n&&n.value,bv=b&&b.value;render();if(nv!=null)$('#obn').value=nv;if(bv!=null)$('#obb').value=bv;},
  obStart:function(){
