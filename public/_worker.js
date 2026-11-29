@@ -69,6 +69,23 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) return api(request, env, url);
+    if (url.pathname === '/manifest.webmanifest') {
+      // Per-person manifest so the Home Screen icon opens with that person's invite baked in.
+      const k = url.searchParams.get('k') || '';
+      const ok = k && (safeEq(k, env.DAD_TOKEN) || safeEq(k, env.MAC_TOKEN));
+      const o = url.origin;
+      const man = {
+        name: 'Measured', short_name: 'Measured',
+        id: ok ? '/?k=' + k : '/', start_url: ok ? '/?k=' + k : '/', scope: '/',
+        display: 'standalone', background_color: '#F3F5F9', theme_color: '#0F1B33',
+        icons: [
+          { src: o + '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: o + '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: o + '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      };
+      return new Response(JSON.stringify(man), { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store' } });
+    }
     return env.ASSETS.fetch(request);
   },
 };

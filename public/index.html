@@ -400,11 +400,7 @@ function connectCode(str){
  LS.set('token',t);location.href=location.pathname+'?k='+t;
 }
 function setManifest(token){
- try{
-  var man={name:'Measured',short_name:'Measured',start_url:location.origin+'/?k='+token,scope:location.origin+'/',display:'standalone',background_color:'#F3F5F9',theme_color:'#0F1B33',
-   icons:[{src:location.origin+'/icon-192.png',sizes:'192x192',type:'image/png'},{src:location.origin+'/icon-512.png',sizes:'512x512',type:'image/png'},{src:location.origin+'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
-  $('#manifestLink').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man));
- }catch(e){}
+ try{$('#manifestLink').href='/manifest.webmanifest?k='+encodeURIComponent(token);}catch(e){}
 }
 async function initRemote(){
  var fromUrl=tokenFrom(location.search)||tokenFrom(location.hash);
