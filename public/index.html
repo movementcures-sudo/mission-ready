@@ -156,6 +156,12 @@ textarea{resize:vertical;min-height:72px}
 .pill.dad{background:var(--brass);color:#fff}
 .pill.good{background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)}
 .pill.warn{background:color-mix(in srgb,var(--warn) 18%,var(--surface));color:var(--warn)}
+.fitrow{display:flex;gap:8px;flex-wrap:wrap}
+.fitbtn{border:0;border-radius:10px;padding:9px 12px;min-height:44px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:600;font-size:14px;flex:1 1 30%}
+.fitbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.stepno{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:12px;background:var(--surface2);font-size:12px;font-weight:700;margin-right:8px}
+.needplan{color:var(--warn)}
+.sub{margin:0 0 4px 36px;display:flex;flex-direction:column;gap:6px}
 .note{border-left:4px solid var(--brass);background:color-mix(in srgb,var(--brass) 10%,var(--surface));border-radius:8px;padding:10px 12px}
 .banner{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
 .banner .btn{background:var(--bg);color:var(--ink)}
@@ -201,6 +207,20 @@ svg.chart .gl{stroke:var(--line);stroke-width:1}
 var AREAS=[
  {k:'spiritual',n:'Spiritual'},{k:'physical',n:'Physical'},{k:'educational',n:'Educational'},
  {k:'financial',n:'Financial'},{k:'relationships',n:'Relationships'}];
+var PMG_ORDER=[8,1,2,3,4,5,6,7,9,10,11,12,13],PMG_START='2026-11-30';
+var PMG_LINK={8:'https://www.churchofjesuschrist.org/study/manual/preach-my-gospel-2023/16-chapter-8'};
+var PMG_GUIDE={8:{
+ points:['Start with your purpose. Let it steer every goal and plan you make.',
+  'A goal is the destination. A plan is the route to get there.',
+  'Goal setting and planning are acts of faith. Pray, talk it over, and follow the Spirit.',
+  'The four steps: 1) Prayerfully set goals and make plans that stretch you but are realistic. 2) Record and schedule them. 3) Act on your plans. 4) Review, follow up, and adjust.',
+  'Set goals for what you control. Other people’s choices are theirs, so do your part and let go of the rest.',
+  'Never use goals to compare yourself with others, as quotas, or to embarrass anyone.',
+  'Hold a weekly planning session, plus a 30-minute daily planning session every morning.',
+  'Accountability is part of God’s plan. Account to the Lord in daily prayer, to yourself, and to your leaders, in a loving and positive way.',
+  'Keep accurate records so you remember what to do and can see your progress.'],
+ scr:['Moses 1:39','D&C 88:119','Abraham 4–5','Luke 14:28–32','D&C 58:26–33','2 Nephi 2:26–29','D&C 51:19'],
+ apply:['Imagine the last day of your mission. Who do you want to be, and what do you want your relationship with the Father and the Savior to be? Write goals and plans that move you toward it.','Notice how you spend your time right now. What is working, and what would you change?']}};
 var PMG=['Fulfill Your Missionary Purpose','Search the Scriptures and Put on the Armor of God','Study and Teach the Gospel of Jesus Christ','Seek and Rely on the Spirit','Use the Power of the Book of Mormon','Seek Christlike Attributes','Learn Your Mission Language','Accomplish the Work through Goals and Plans','Find People to Teach','Teach to Build Faith in Jesus Christ','Help People Make and Keep Commitments','Help People Prepare for Baptism and Confirmation','Unite with Leaders and Members to Establish the Church'];
 var BOM_TOTAL=239;
 var PRESETS={
@@ -309,7 +329,7 @@ var LS={
  get:function(k){try{return JSON.parse(localStorage.getItem('mr:'+k));}catch(e){return null;}},
  set:function(k,v){try{localStorage.setItem('mr:'+k,JSON.stringify(v));}catch(e){}}
 };
-function defCore(){return {v:1,name:'',onboarded:false,startDate:'',goals:[],skills:{},skillHist:{},milestones:{},bomStart:0,agree:false};}
+function defCore(){return {v:1,name:'',onboarded:false,startDate:'',goals:[],skills:{},skillHist:{},milestones:{},bomStart:0,agree:false,purpose:''};}
 function defCfg(){return {v:1,departure:'2027-09-01',pmgStart:'2026-11-23',pmgOver:{},check:null,assigned:[],notes:{},stages:null,agree:false};}
 var S={core:defCore(),cfg:defCfg(),logs:{}};
 var ui={booting:true,tab:'today',date:null,wk:null,pmode:'week',pwk:null,pmonth:null,fil:'all',open:{tm:true},timer:null,pset:false,sync:'local',syncErr:''};
@@ -504,6 +524,11 @@ function attention(){
  out.sort(function(a,b){return a.ratio-b.ratio;});
  return out;
 }
+var DP_STEPS=['Pray and seek inspiration','Review progress toward my weekly goals','Review my plans for today','Commit to specific actions today','Plan how to work with others','Close with prayer'];
+var WP_STEPS=['Pray and seek inspiration','Set goals and plans in each area','Plan to build relationships','Review my plans and confirm commitments','Hold a council with Dad','Close with prayer'];
+function cnt(o){return o?Object.keys(o).filter(function(k){return o[k];}).length:0;}
+function hasPlan(g){return !!((g.plan&&g.plan.trim())||(g.when&&g.when.trim()));}
+function needPlan(){return activeGoals().filter(function(g){return g.special!=='pmg'&&g.special!=='bom'&&g.kind!=='once'&&!hasPlan(g);});}
 function bomGoal(){return allGoals().filter(function(g){return g.special==='bom';})[0];}
 function bomTotal(){
  var g=bomGoal(),t=S.core.bomStart||0;if(!g)return t;
@@ -513,8 +538,8 @@ function bomTotal(){
 function pmgFor(wk){
  var w=getWeek(wk);if(w&&w.pmg&&w.pmg.ch)return w.pmg.ch;
  if(S.cfg.pmgOver&&S.cfg.pmgOver[wk])return S.cfg.pmgOver[wk];
- var n=Math.round(diffDays(S.cfg.pmgStart||'2026-11-23',wk)/7);
- return ((n%13)+13)%13+1;
+ var n=Math.round(diffDays(PMG_START,wk)/7);if(n<0)n=0;
+ return PMG_ORDER[n%PMG_ORDER.length];
 }
 function pmgCovered(){
  var s={};Object.keys(S.logs).forEach(function(mk){var ws=S.logs[mk].weeks||{};Object.keys(ws).forEach(function(k){var p=ws[k].pmg;if(p&&p.done&&p.ch)s[p.ch]=1;});});return s;
@@ -527,7 +552,7 @@ function rangeMetrics(from,to){
  var T=todayStr(),start=S.core.startDate||T,items=checkItems();
  function idOf(m){var x=items.filter(function(i){return i.metric===m;})[0];return x&&x.id;}
  var amId=idOf('am'),planId=idOf('plan'),pmId=idOf('pm');
- var r={ot:0,late:0,am:0,plan:0,pm:0,routine:0,elapsed:0,chk:0,chkN:0,t3d:0,t3n:0};
+ var r={ot:0,late:0,am:0,plan:0,pm:0,routine:0,elapsed:0,chk:0,chkN:0,t3d:0,t3n:0,dpl:0};
  for(var date=from;date<=to&&date<=T;date=addDays(date,1)){
   if(date<start)continue;
   r.elapsed++;var d=getDay(date)||{},c=d.c||{};
@@ -535,6 +560,7 @@ function rangeMetrics(from,to){
   items.forEach(function(i){r.chkN++;if(c[i.id])r.chk++;});
   if(amId&&c[amId])r.am++;if(planId&&c[planId])r.plan++;if(pmId&&c[pmId])r.pm++;
   if(amId&&pmId&&c[amId]&&c[pmId])r.routine++;
+  if(cnt(d.pl)>=DP_STEPS.length)r.dpl++;
   (d.top||[]).forEach(function(t){if(t&&t.t&&t.t.trim()){r.t3n++;if(t.d)r.t3d++;}});
  }
  r.tot=r.ot+r.late;r.otPct=r.tot?Math.round(100*r.ot/r.tot):null;
@@ -609,6 +635,7 @@ function navBar(){
 }
 
 /* ---------- TODAY ---------- */
+function whenTxt(g){return g.when&&g.when.trim()?' · '+esc(g.when.trim()):'';}
 function goalRow(g,date){
  var wk=mondayOf(date),r=goalWeek(g,wk),d=getDay(date),v=d&&d.g&&d.g[g.id]||0,c=areaColor(g.area);
  var dadTag=g.by==='dad'?' <span class="pill dad">Dad</span>':'';
@@ -619,11 +646,11 @@ function goalRow(g,date){
  if(g.kind==='amount'){
   var step=g.step||1,u=g.unit?(' '+esc(g.unit)):'';
   return '<div class="goal" style="--c:'+c+'"><button class="chk add" data-act="stepGoal" data-id="'+g.id+'" data-d="'+step+'" aria-label="Add '+step+' to '+esc(g.title)+'">'+ico('plus')+'</button>'+
-  '<div class="g-main"><div class="g-t">'+esc(g.title)+dadTag+'</div><div class="g-s num">'+fmtNum(r.done)+' of '+fmtNum(r.target)+u+' this week</div>'+meter(r.done,r.target,c)+'</div>'+
+  '<div class="g-main"><div class="g-t">'+esc(g.title)+dadTag+'</div><div class="g-s num">'+fmtNum(r.done)+' of '+fmtNum(r.target)+u+' this week'+whenTxt(g)+'</div>'+meter(r.done,r.target,c)+'</div>'+
   '<div class="step"><button class="sq" data-act="stepGoal" data-id="'+g.id+'" data-d="'+(-step)+'" aria-label="Remove '+step+'">'+ico('minus')+'</button><button class="v" data-act="numGoal" data-id="'+g.id+'" data-date="'+date+'" aria-label="Enter amount for the day">'+fmtNum(v)+'</button></div></div>';
  }
  var on=!!v,sub=g.kind==='daily'?(r.done+' of 7 days this week'):(r.done+' of '+r.target+' this week');
- return '<div class="goal" style="--c:'+c+'"><button class="chk '+(on?'on':'')+'" data-act="tgGoal" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="'+esc(g.title)+'">'+ico('check')+'</button><div class="g-main"><div class="g-t">'+esc(g.title)+dadTag+'</div><div class="g-s num">'+sub+'</div>'+(g.kind==='times'?meter(r.done,r.target,c):'')+'</div><span></span></div>';
+ return '<div class="goal" style="--c:'+c+'"><button class="chk '+(on?'on':'')+'" data-act="tgGoal" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="'+esc(g.title)+'">'+ico('check')+'</button><div class="g-main"><div class="g-t">'+esc(g.title)+dadTag+'</div><div class="g-s num">'+sub+whenTxt(g)+'</div>'+(g.kind==='times'?meter(r.done,r.target,c):'')+'</div><span></span></div>';
 }
 function viewToday(){
  var T=todayStr(),date=ui.date||T,isT=date===T,d=getDay(date)||{},wk=mondayOf(date);
@@ -636,9 +663,24 @@ function viewToday(){
  var h='';
  if(!isT)h+='<div class="banner"><span>Editing '+esc(fmt(date))+'</span><button class="btn sm" data-act="backToday">Back to today</button></div>';
  h+='<section class="card"><div class="hero">'+ring(p)+'<div class="hero-t"><span class="small muted">'+esc(isT?greeting()+(S.core.name?', '+S.core.name:''):fmt(date))+'</span><span class="big">'+done+' of '+tot+' done</span><span class="small muted">'+(isT?esc(fmt(date,{weekday:'long',month:'long',day:'numeric'})):'')+'</span><span class="small num">Week so far: <b>'+pctTxt(wp)+'</b> on pace</span></div></div></section>';
+ // daily planning session (PMG ch. 8)
+ var pl=d.pl||{},plN=cnt(pl),behind=attention().slice(0,2),withWhen=dailies.concat(goals.filter(function(g){return g.kind!=='daily'&&hasPlan(g);})).filter(function(g,i,a){return a.indexOf(g)===i&&g.when&&g.when.trim();});
+ var dsub=[
+  'Ask what matters most today and who you can help.',
+  'This week so far: '+pctTxt(wp)+' on pace.'+(behind.length?' Behind on: '+behind.map(function(x){return esc(x.g.title);}).join('; ')+'.':''),
+  withWhen.length?withWhen.slice(0,4).map(function(g){return esc(g.title)+' ('+esc(g.when.trim())+')';}).join('; '):'Look at each goal. When and where will you do it? Add a plan to any goal that does not have one.',
+  'Write your top 3 below. Be specific.',
+  '',
+  'Thank Heavenly Father and account for your day.'];
+ h+='<section class="card"><div class="sec-h"><h3>Daily planning session</h3><span class="small muted num">'+plN+' of '+DP_STEPS.length+'</span></div><p class="small muted">Take 30 minutes each morning. Work through these six steps.</p><div>';
+ DP_STEPS.forEach(function(t,i){var on=!!pl[i+1];
+  h+='<button class="check-row" data-act="tgPlan" data-k="pl" data-i="'+(i+1)+'" aria-pressed="'+on+'"><span class="chk big '+(on?'on':'')+'">'+ico('check')+'</span><span><span class="g-t" style="display:block">'+esc(t)+'</span>'+(dsub[i]?'<span class="g-s">'+dsub[i]+'</span>':'')+'</span></button>';
+  if(i===4)h+='<div class="sub"><input type="text" id="dpo" data-in="dayf" data-f="others" data-date="'+date+'" value="'+esc(d.others||'')+'" placeholder="Who can I help, call, or connect with today?" aria-label="Who I will work with today"></div>';
+ });
+ h+='</div></section>';
  // top 3
  var top=d.top||[];
- h+='<section class="card"><div class="sec-h"><h3>Top 3 for '+(isT?'today':'this day')+'</h3><button class="btn ghost sm" data-act="timer" data-min="5">'+ico('timer')+' 5-minute start</button></div>';
+ h+='<section class="card"><div class="sec-h"><h3>My top 3 commitments for '+(isT?'today':'this day')+'</h3><button class="btn ghost sm" data-act="timer" data-min="5">'+ico('timer')+' 5-minute start</button></div>';
  if(ui.timer)h+=timerCard();
  for(var i=0;i<3;i++){var t=top[i]||{t:'',d:false};
   h+='<div class="top3"><button class="chk big '+(t.d?'on':'')+'" data-act="tgTop" data-i="'+i+'" aria-pressed="'+!!t.d+'" aria-label="Priority '+(i+1)+' done" '+(t.t&&t.t.trim()?'':'disabled')+'>'+ico('check')+'</button><input type="text" id="top'+i+'" data-in="top" data-i="'+i+'" value="'+esc(t.t||'')+'" placeholder="Priority '+(i+1)+'" aria-label="Priority '+(i+1)+'"></div>';}
@@ -663,13 +705,14 @@ function viewToday(){
  '<p class="small muted">Count a commitment as on time when you arrive by the agreed arrival time.</p></section>';
  // plan tomorrow
  var tm=addDays(date,1),tt=(getDay(tm)||{}).top||[];
- h+='<section class="card"><h3>Plan tomorrow ('+esc(fmt(tm,{weekday:'short'}))+')</h3><p class="small muted">Write tomorrow’s top 3 tonight. It takes five minutes and it is the habit that makes mornings easier.</p>';
+ h+='<section class="card"><h3>Evening: get ready for tomorrow ('+esc(fmt(tm,{weekday:'short'}))+')</h3><p class="small muted">Optional head start. Jot tomorrow’s top 3 tonight so your morning planning session goes faster.</p>';
  for(var j=0;j<3;j++){h+='<input type="text" id="tom'+j+'" data-in="tomTop" data-i="'+j+'" data-date="'+tm+'" value="'+esc((tt[j]&&tt[j].t)||'')+'" placeholder="Tomorrow, priority '+(j+1)+'" aria-label="Tomorrow priority '+(j+1)+'">';}
  h+='</section>';
  // coming up
  var once=activeGoals().filter(function(g){return g.kind==='once'&&!g.done;}).sort(function(a,b){return (a.due||'9')<(b.due||'9')?-1:1;});
  if(once.length){h+='<section class="card"><h3>One-time goals</h3>'+once.map(function(g){
   var late=g.due&&g.due<T;return '<div class="goal" style="--c:'+areaColor(g.area)+'"><button class="chk" data-act="tgOnce" data-id="'+g.id+'" aria-pressed="false" aria-label="Finish '+esc(g.title)+'">'+ico('check')+'</button><div class="g-main"><div class="g-t">'+esc(g.title)+'</div><div class="g-s">'+(g.due?(late?'Overdue, was due ':'Due ')+esc(fmt(g.due)):'No due date')+'</div></div><span></span></div>';}).join('')+'</section>';}
+ h+='<section class="card"><h3>Account for my day</h3><p class="small muted">Be honest and kind to yourself. Name what went well, then one thing to adjust.</p><textarea id="acct" rows="2" data-in="dayf" data-f="acct" data-date="'+date+'" aria-label="Account for my day">'+esc(d.acct||'')+'</textarea></section>';
  return h;
 }
 function timerCard(){
@@ -697,7 +740,10 @@ function weekSummaryText(wk){
  L.push('Goals on pace: '+pctTxt(pct(a.total))+'  ('+AREAS.map(function(x){return x.n+' '+pctTxt(pct(a.by[x.k]));}).join(', ')+')');
  L.push('Preach My Gospel ch. '+ch+': '+(w.pmg&&w.pmg.done?'done':'not yet'));
  if(g){var r=goalWeek(g,wk);L.push('Book of Mormon: '+fmtNum(r.done)+' of '+fmtNum(r.target)+' this week, '+bomTotal()+' of '+BOM_TOTAL+' total');}
- if(w.goal)L.push('Personal goal: '+w.goal);
+ L.push('Planning: weekly session '+cnt(w.wp)+' of '+WP_STEPS.length+'; daily sessions '+m.dpl+' of '+m.elapsed);
+ if(w.goal)L.push('Stretch goal: '+w.goal);
+ if(w.met)L.push('How I did: '+w.met);
+ if(w.help)L.push('Help I want from Dad: '+w.help);
  if(w.worked)L.push('What worked: '+w.worked);
  if(w.obstacle)L.push('Biggest obstacle: '+w.obstacle);
  if(w.change)L.push('One change next week: '+w.change);
@@ -709,11 +755,29 @@ function viewWeek(){
  h+='<section class="card"><div class="row between"><button class="iconbtn" data-act="wkPrev" aria-label="Previous week">'+ico('left')+'</button><div style="text-align:center"><h2>'+(wk===cur?'This week':'Week of '+esc(fmt(wk,{month:'short',day:'numeric'})))+'</h2><div class="small muted">'+esc(fmt(wk,{month:'short',day:'numeric'}))+' to '+esc(fmt(addDays(wk,6),{month:'short',day:'numeric'}))+'</div></div><button class="iconbtn" data-act="wkNext" aria-label="Next week" '+(wk>=cur?'disabled':'')+'>'+ico('right')+'</button></div>'+(wk!==cur?'<button class="btn ghost sm" data-act="wkNow">Jump to this week</button>':'')+'</section>';
  var note=S.cfg.notes&&S.cfg.notes[wk];
  if(note&&note.text)h+='<section class="note"><div class="tiny muted"><b>From Dad</b></div><p>'+esc(note.text).replace(/\n/g,'<br>')+'</p></section>';
+ // weekly planning session (PMG ch. 8)
+ var wp=w.wp||{},wpN=cnt(wp),np=needPlan();
+ var wsub=[
+  'Ask for direction for the week and for the people you want to help.',
+  np.length?np.length+' goal'+(np.length===1?' has':'s have')+' no plan yet. Go through your areas in order and give each goal a plan.':'Every goal has a plan. Check each area is covered and the goals still stretch you.',
+  'Family, friends, leaders, and people in your ward or team.',
+  'Look at your calendar. Confirm appointments, practices, and meetings.',
+  'Share your goals, ask for help, and name each other’s strengths.',
+  'Thank Heavenly Father for the week ahead.'];
+ h+='<section class="card" style="border-color:var(--brass)"><div class="sec-h"><h3>Weekly planning session</h3><span class="small muted num">'+wpN+' of '+WP_STEPS.length+'</span></div><p class="small muted">Do this once a week, ideally Sunday, then plan each day in the morning.</p><div>';
+ WP_STEPS.forEach(function(t,i){var on=!!wp[i+1];
+  h+='<button class="check-row" data-act="tgPlan" data-k="wp" data-wk="'+wk+'" data-i="'+(i+1)+'" aria-pressed="'+on+'"><span class="chk big '+(on?'on':'')+'">'+ico('check')+'</span><span><span class="g-t" style="display:block">'+esc(t)+'</span><span class="g-s">'+wsub[i]+'</span></span></button>';
+  if(i===1)h+='<div class="sub">'+(np.length?'<button class="btn ghost sm" data-act="nav" data-tab="goals">Open Goals to add plans</button>':'')+revField('goal','My one stretch goal this week',w.goal,wk)+'</div>';
+  if(i===2)h+='<div class="sub">'+revField('reach','Who will I reach out to this week, and how?',w.reach,wk)+'</div>';
+  if(i===3)h+='<div class="sub">'+revField('confirm','Commitments to confirm',w.confirm,wk)+'</div>';
+  if(i===4)h+='<div class="sub">'+revField('help','Something I want help with',w.help,wk)+revField('str','Strengths we notice in each other',w.str,wk)+revField('rel','One goal to strengthen our relationship',w.rel,wk)+'</div>';
+ });
+ h+='</div></section>';
  // PMG
  var ch=pmgFor(wk),pdone=w.pmg&&w.pmg.done;
  h+='<section class="card" style="border-color:var(--c-spiritual)"><div class="sec-h"><h3>Preach My Gospel this week</h3><span class="pill '+(pdone?'good':'')+'">'+(pdone?'Done':'Chapter '+ch)+'</span></div><p><b>Chapter '+ch+'.</b> '+esc(PMG[ch-1])+'</p>'+
  '<div class="row"><button class="btn '+(pdone?'ghost':'')+'" data-act="pmgDone" data-wk="'+wk+'">'+ico('check')+(pdone?' Marked as read':' Mark chapter read')+'</button></div>'+
- '<div class="field"><label for="pmgNote">One thing I learned or want to try</label><textarea id="pmgNote" data-in="wk" data-f="pmgNote" data-wk="'+wk+'" rows="2">'+esc(w.pmgNote||'')+'</textarea></div></section>';
+ '<div class="field"><label for="pmgNote">One thing I learned or want to try</label><textarea id="pmgNote" data-in="wk" data-f="pmgNote" data-wk="'+wk+'" rows="2">'+esc(w.pmgNote||'')+'</textarea></div>'+pmgGuide(ch)+'</section>';
  // BoM
  var bg=bomGoal();
  if(bg){var br=goalWeek(bg,wk),tot=bomTotal();
@@ -744,9 +808,17 @@ function viewWeek(){
  h+='<section class="card"><h3>Weekly independence</h3>'+IND.map(function(x){
   return '<div class="skill"><div class="g-t">'+esc(x[1])+'</div>'+segHtml('ind',x[0],ind[x[0]],' data-wk="'+wk+'"')+'</div>';}).join('')+'</section>';
  // review
- h+='<section class="card"><h3>Weekly review</h3><p class="small muted">Review with your dad for 10 minutes on Sunday.</p>'+
- revField('goal','My personal goal this week',w.goal,wk)+revField('worked','What worked',w.worked,wk)+revField('obstacle','Biggest obstacle',w.obstacle,wk)+revField('change','One change next week',w.change,wk)+
+ h+='<section class="card"><h3>Review and follow up</h3><p class="small muted">Step 4 of the goal process. Account for your week with Dad. Start with the effort you made, then pick one thing to improve.</p>'+
+ revField('met','How well did I meet my goals and plans?',w.met,wk)+revField('worked','What worked',w.worked,wk)+revField('obstacle','What got in the way',w.obstacle,wk)+revField('change','What I will adjust next week',w.change,wk)+
  '<button class="btn" data-act="copyWeek" data-wk="'+wk+'">Copy my week to send to Dad</button></section>';
+ return h;
+}
+function pmgGuide(ch){
+ var g=PMG_GUIDE[ch],lk=PMG_LINK[ch]||'https://www.churchofjesuschrist.org/study/manual/preach-my-gospel-2023',o=!!ui.open['pg'+ch];
+ var h='<a class="btn ghost" href="'+lk+'" target="_blank" rel="noopener">Open chapter '+ch+' in Gospel Library</a>';
+ if(!g)return h;
+ h+='<button class="acc" data-act="skOpen" data-id="pg'+ch+'"><span class="grow">Reading guide for chapter '+ch+'</span>'+ico(o?'up':'down')+'</button>';
+ if(o)h+='<div class="sub" style="margin-left:0"><div class="lbl">What the chapter teaches</div><ul class="small" style="padding-left:18px;display:flex;flex-direction:column;gap:6px">'+g.points.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul><div class="lbl">Scriptures to study</div><p class="small">'+g.scr.map(esc).join(' · ')+'</p><div class="lbl">Try this</div><ul class="small" style="padding-left:18px;display:flex;flex-direction:column;gap:6px">'+g.apply.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></div>';
  return h;
 }
 function revField(f,label,val,wk){return '<div class="field"><label for="rv_'+f+'">'+label+'</label><textarea id="rv_'+f+'" rows="2" data-in="wk" data-f="'+f+'" data-wk="'+wk+'">'+esc(val||'')+'</textarea></div>';}
@@ -773,7 +845,10 @@ function cadence(g){
  return g.done?'Done':(g.due?'Due '+fmt(g.due):'One time');
 }
 function viewGoals(){
- var h='<section class="card flat"><p>Set the goals you want to hit. Check them off on the Today tab. Dad can see your goals and progress so you can review together each Sunday.</p></section>';
+ var np=needPlan(),po=!!ui.open.proc;
+ var h='<section class="card" style="border-color:var(--brass)"><h3>My purpose</h3><p class="small muted">Imagine the last day of your mission. Who do you want to be? Let this guide every goal and plan.</p><textarea id="purp" rows="3" data-in="purpose" placeholder="Write it in your own words" aria-label="My purpose">'+esc(S.core.purpose||'')+'</textarea></section>'+
+ '<section class="card"><button class="acc" data-act="skOpen" data-id="proc"><span class="grow">How to set and reach a goal</span>'+ico(po?'up':'down')+'</button>'+(po?'<ol class="small" style="padding-left:20px;display:flex;flex-direction:column;gap:6px"><li><b>Prayerfully set goals and make plans.</b> Make them realistic but stretching. Focus on what you control.</li><li><b>Record and schedule.</b> Write the plan, the time, and a backup.</li><li><b>Act on your plans.</b> Work the plan every day.</li><li><b>Review and follow up.</b> See what worked, then adjust.</li></ol><p class="small muted">Do not compare yourself with others, and do not use goals as quotas. Goal setting and planning are acts of faith.</p>':'')+'</section>';
+ if(np.length)h+='<section class="note"><p class="small"><b>'+np.length+' goal'+(np.length===1?' needs':'s need')+' a plan.</b> Tap the pencil on a goal and fill in step 2.</p></section>';
  var showArch=ui.showArch;
  AREAS.forEach(function(ar){
   var gl=allGoals().filter(function(g){return g.area===ar.k&&!g.archived;});
@@ -781,7 +856,7 @@ function viewGoals(){
   if(!gl.length)h+='<p class="muted small">No goals here yet.</p>';
   gl.forEach(function(g){
    var canEdit=g.by==='dad'?isParent:true;
-   h+='<div class="goal" style="--c:'+areaColor(g.area)+'"><span class="dot"></span><div class="g-main"><div class="g-t">'+esc(g.title)+(g.by==='dad'?' <span class="pill dad">Dad</span>':'')+(g.done?' <span class="pill good">Done</span>':'')+'</div><div class="g-s">'+esc(cadence(g))+'</div></div>'+(canEdit?'<button class="iconbtn" data-act="goalEdit" data-id="'+g.id+'" aria-label="Edit '+esc(g.title)+'">'+ico('edit')+'</button>':'<span></span>')+'</div>';
+   h+='<div class="goal" style="--c:'+areaColor(g.area)+'"><span class="dot"></span><div class="g-main"><div class="g-t">'+esc(g.title)+(g.by==='dad'?' <span class="pill dad">Dad</span>':'')+(g.done?' <span class="pill good">Done</span>':'')+'</div><div class="g-s">'+esc(cadence(g))+whenTxt(g)+((g.special==='pmg'||g.special==='bom'||g.kind==='once'||hasPlan(g))?'':' · <span class="needplan">Needs a plan</span>')+'</div></div>'+(canEdit?'<button class="iconbtn" data-act="goalEdit" data-id="'+g.id+'" aria-label="Edit '+esc(g.title)+'">'+ico('edit')+'</button>':'<span></span>')+'</div>';
   });
   h+='</section>';
  });
@@ -801,12 +876,20 @@ function goalSheet(id,area,by){
  var sugg=!existing?(PRESETS[g.area]||[]).filter(function(p){return !allGoals().some(function(x){return x.title===p.title&&!x.archived;});}):[];
  var h='<h2>'+(existing?'Edit goal':'New goal')+(by==='dad'?' (from Dad)':'')+'</h2>';
  if(sugg.length)h+='<div><div class="lbl">Ideas for this area</div><div class="chips" id="sg">'+sugg.map(function(p,i){return '<button class="chip" data-sg="'+i+'">'+esc(p.title)+'</button>';}).join('')+'</div></div>';
- h+='<div class="field"><label for="gt">Goal</label><input type="text" id="gt" value="'+esc(g.title||'')+'" placeholder="What do you want to do?"></div>'+
+ h+='<p class="small muted">A goal is the destination. A plan is the route. Set goals for what you control.</p><div class="lbl"><span class="stepno">1</span>Prayerfully set the goal</div>'+
+ '<div class="field"><label for="gt">Goal</label><input type="text" id="gt" value="'+esc(g.title||'')+'" placeholder="What do you want to do?"></div>'+
  '<div class="field"><label for="ga">Area</label><select id="ga">'+AREAS.map(function(a){return '<option value="'+a.k+'"'+(a.k===g.area?' selected':'')+'>'+a.n+'</option>';}).join('')+'</select></div>';
  if(sp!=='pmg')h+='<div class="field"><label for="gk">How often</label><select id="gk"'+(sp==='bom'?' disabled':'')+'><option value="daily"'+(g.kind==='daily'?' selected':'')+'>Every day</option><option value="times"'+(g.kind==='times'?' selected':'')+'>A number of times per week</option><option value="amount"'+(g.kind==='amount'?' selected':'')+'>An amount per week (chapters, dollars, minutes)</option><option value="once"'+(g.kind==='once'?' selected':'')+'>One time, with a due date</option></select></div>';
  h+='<div id="gtgt" class="field"><label for="gn">Target per week</label><input type="number" id="gn" min="1" step="any" value="'+(g.target||1)+'"></div>'+
  '<div id="gamt" class="row"><div class="field" style="flex:1"><label for="gu">Unit</label><input type="text" id="gu" value="'+esc(g.unit||'')+'" placeholder="chapters, $, minutes"></div><div class="field" style="flex:1"><label for="gs">Step for +</label><input type="number" id="gs" min="1" step="any" value="'+(g.step||1)+'"></div></div>'+
- '<div id="gdue" class="field"><label for="gd">Due date</label><input type="date" id="gd" value="'+esc(g.due||'')+'"></div>';
+ '<div id="gdue" class="field"><label for="gd">Due date</label><input type="date" id="gd" value="'+esc(g.due||'')+'"></div>'+
+ '<div class="field"><label for="gw">Why this matters to me</label><input type="text" id="gw" value="'+esc(g.why||'')+'" placeholder="How does it connect to my purpose?"></div>'+
+ '<div class="field"><label>Is it realistic but stretching?</label><div class="fitrow" id="gfit">'+[['low','Too easy'],['right','Stretches me'],['high','Too big']].map(function(f){return '<button type="button" class="fitbtn" data-fit="'+f[0]+'" aria-pressed="'+(g.fit===f[0])+'">'+f[1]+'</button>';}).join('')+'</div></div>'+
+ '<div class="lbl" style="margin-top:6px"><span class="stepno">2</span>Record and schedule</div>'+
+ '<div class="field"><label for="gp">My plan: how I will do it</label><textarea id="gp" rows="2" placeholder="The specific steps">'+esc(g.plan||'')+'</textarea></div>'+
+ '<div class="field"><label for="gwh">When and where</label><input type="text" id="gwh" value="'+esc(g.when||'')+'" placeholder="e.g. 6:30 am, kitchen table"></div>'+
+ '<div class="field"><label for="gbk">Backup plan if something gets in the way</label><input type="text" id="gbk" value="'+esc(g.bk||'')+'" placeholder="If that does not work, I will…"></div>'+
+ '<p class="tiny muted">Step 3, act on your plan, happens on the Today tab. Step 4, review and adjust, happens in your weekly review.</p>';
  if(sp==='bom')h+='<div class="field"><label for="gb">Book of Mormon chapters I have already read (about)</label><input type="number" id="gb" min="0" max="'+BOM_TOTAL+'" value="'+(S.core.bomStart||0)+'"></div>';
  h+='<div class="row"><button class="btn" id="gsave" style="flex:1">Save goal</button><button class="btn ghost" data-act="closeSheet">Cancel</button></div>';
  if(existing)h+='<button class="btn danger" id="garch">Archive this goal</button><p class="tiny muted">Archiving keeps your history and stops counting it going forward.</p>';
@@ -824,6 +907,7 @@ function goalSheet(id,area,by){
    if(kEl&&!p.special){kEl.value=p.kind;}
    b.querySelector('#gn').value=p.target||1;b.querySelector('#gu').value=p.unit||'';b.querySelector('#gs').value=p.step||1;
    b.querySelector('#gt').dataset.special=p.special||'';sync();});});
+  b.querySelectorAll('[data-fit]').forEach(function(btn){btn.addEventListener('click',function(){var on=btn.getAttribute('aria-pressed')==='true';b.querySelectorAll('[data-fit]').forEach(function(x){x.setAttribute('aria-pressed','false');});btn.setAttribute('aria-pressed',on?'false':'true');});});
   b.querySelector('#gsave').addEventListener('click',function(){saveGoal(existing,by,sp);});
   var ar=b.querySelector('#garch');if(ar)ar.addEventListener('click',function(){archiveGoal(existing,by,true);});
  });
@@ -837,7 +921,9 @@ function saveGoal(existing,by,sp){
  var obj={title:title,area:b.querySelector('#ga').value,kind:kind,
   target:kind==='daily'||kind==='once'?(kind==='daily'?7:1):Math.max(0.1,parseFloat(b.querySelector('#gn').value)||1),
   unit:kind==='amount'?b.querySelector('#gu').value.trim():'',step:kind==='amount'?Math.max(0.1,parseFloat(b.querySelector('#gs').value)||1):1,
-  due:kind==='once'?b.querySelector('#gd').value:''};
+  due:kind==='once'?b.querySelector('#gd').value:'',
+  why:b.querySelector('#gw').value.trim(),plan:b.querySelector('#gp').value.trim(),when:b.querySelector('#gwh').value.trim(),bk:b.querySelector('#gbk').value.trim(),
+  fit:(b.querySelector('[data-fit][aria-pressed="true"]')||{getAttribute:function(){return '';}}).getAttribute('data-fit')||''};
  if(sp==='pmg'){obj.target=1;}
  var list=by==='dad'?(S.cfg.assigned=S.cfg.assigned||[]):S.core.goals;
  if(existing){var g=list.filter(function(x){return x.id===existing.id;})[0];if(g)Object.assign(g,obj);}
@@ -975,7 +1061,9 @@ function agenda(wk){
  L.push('4. One change to test: '+(w.change||'pick one together')+'.');
  if(att.length)L.push('5. Behind on: '+att.slice(0,3).map(function(x){return x.g.title;}).join('; ')+'.');
  L.push('6. Next week: Preach My Gospel chapter '+pmgFor(next)+' ('+PMG[pmgFor(next)-1]+').');
- L.push('7. Skills: '+sc[2]+' of '+sc.total+' rated On my own. Pick one to move from Not yet to With help.');
+ L.push('7. Planning: weekly session '+cnt(w.wp)+'/'+WP_STEPS.length+', daily sessions '+m.dpl+'/'+m.elapsed+'. Goals with no plan: '+needPlan().length+'.');
+ L.push('8. Council: ask what help he wants'+(w.help?' ('+w.help+')':'')+', name strengths in each other, and set one goal to strengthen your relationship'+(w.rel?' ('+w.rel+')':'')+'.');
+ L.push('9. Skills: '+sc[2]+' of '+sc.total+' rated On my own. Pick one to move from Not yet to With help.');
  return L.join('\n');
 }
 function viewParent(){
@@ -985,10 +1073,11 @@ function viewParent(){
  if(!S.core.onboarded){
   h+='<section class="card"><h3>He has not started yet</h3><p>Once he opens the app and picks his goals, everything shows up here. You can also set it up with him now.</p><button class="btn" data-act="runOnboard">Set it up with him</button></section>';
  }
+ if(S.core.purpose&&S.core.purpose.trim())h+='<section class="card"><h3>His purpose</h3><p>'+esc(S.core.purpose).replace(/\n/g,'<br>')+'</p></section>';
  var la=lastActive();
  var m=rangeMetrics(wk,addDays(wk,6)),a=agg([wk]);
  h+='<section class="card"><div class="row between"><button class="iconbtn" data-act="pwkPrev" aria-label="Previous week">'+ico('left')+'</button><div style="text-align:center"><h3>'+(wk===cur?'This week':'Week of '+esc(fmt(wk,{month:'short',day:'numeric'})))+'</h3><div class="small muted">Last activity: '+(la?esc(fmt(la)):'none yet')+'</div></div><button class="iconbtn" data-act="pwkNext" aria-label="Next week" '+(wk>=cur?'disabled':'')+'>'+ico('right')+'</button></div>'+
- '<div class="tiles"><div class="tile"><b>'+pctTxt(pct(a.total))+'</b><span>Goals on pace</span></div><div class="tile"><b>'+(m.otPct==null?'–':m.otPct+'%')+'</b><span>On time ('+m.ot+' of '+m.tot+')</span></div><div class="tile"><b>'+m.am+'/'+m.elapsed+'</b><span>Mornings on his own</span></div><div class="tile"><b>'+(m.chkN?Math.round(100*m.chk/m.chkN)+'%':'–')+'</b><span>Checklist completion</span></div></div>'+
+ '<div class="tiles"><div class="tile"><b>'+pctTxt(pct(a.total))+'</b><span>Goals on pace</span></div><div class="tile"><b>'+(m.otPct==null?'–':m.otPct+'%')+'</b><span>On time ('+m.ot+' of '+m.tot+')</span></div><div class="tile"><b>'+m.am+'/'+m.elapsed+'</b><span>Mornings on his own</span></div><div class="tile"><b>'+(m.chkN?Math.round(100*m.chk/m.chkN)+'%':'–')+'</b><span>Checklist completion</span></div><div class="tile"><b>'+m.dpl+'/'+m.elapsed+'</b><span>Daily planning sessions</span></div><div class="tile"><b>'+cnt((getWeek(wk)||{}).wp)+'/'+WP_STEPS.length+'</b><span>Weekly planning steps</span></div></div>'+
  '<div class="bars">'+AREAS.map(function(ar){var p=pct(a.by[ar.k]);return '<div class="bar-row" style="--c:'+areaColor(ar.k)+'"><span><span class="dot" style="display:inline-block;margin-right:6px"></span>'+ar.n+'</span><span class="tr"><i style="width:'+(p==null?0:Math.min(100,p))+'%"></i></span><span class="pv">'+pctTxt(p)+'</span></div>';}).join('')+'</div></section>';
  // needs
  var att=attention(),sk=[];
@@ -996,6 +1085,7 @@ function viewParent(){
  h+='<section class="card"><h3>Where he needs help</h3>';
  if(att.length)att.slice(0,5).forEach(function(x){h+='<div class="goal" style="--c:'+areaColor(x.g.area)+'"><span class="dot"></span><div class="g-main"><div class="g-t">'+esc(x.g.title)+'</div><div class="g-s num">'+fmtNum(x.eff)+' of '+fmtNum(Math.round(x.exp*10)/10)+' over two weeks. '+(x.last?'Last done '+esc(fmt(x.last)):'Not done yet')+'</div></div><span class="pill warn">'+Math.round(x.ratio*100)+'%</span></div>';});
  else h+='<p class="small muted">No goals falling behind.</p>';
+ var npd=needPlan();if(npd.length)h+='<div class="lbl">Goals with no plan yet ('+npd.length+')</div>'+npd.slice(0,6).map(function(g){return '<div class="small">'+esc(g.title)+'</div>';}).join('');
  h+='<div class="lbl">Skills he rated Not yet ('+sk.length+')</div>'+(sk.length?sk.slice(0,6).map(function(x){return '<div class="small">'+esc(x.t)+' <span class="muted">('+esc(x.c)+')</span></div>';}).join(''):'<p class="small muted">None rated Not yet.</p>')+'</section>';
  // reflection
  var w=getWeek(wk)||{};
@@ -1035,7 +1125,9 @@ function viewOnboard(){
  if(!ob.sel){ob.sel={};AREAS.forEach(function(a){PRESETS[a.k].forEach(function(p,i){if(p.pre)ob.sel[a.k+i]=1;});});}
  var h='<div class="ob"><div class="title"><span class="wm">Measured</span><blockquote class="quote"><p>“When performance is measured, performance improves. When performance is measured and reported, the rate of improvement accelerates.”</p><footer>President Thomas S. Monson</footer></blockquote></div>'+(LS.get('token')?'':'<div class="card"><h3>Already have an invite link?</h3><p class="small muted">If Dad or Mac sent you a link, paste it here once to connect this app. Otherwise, skip this and set up below.</p><div class="field"><input type="text" id="icc" placeholder="Paste invite link here" aria-label="Invite link"></div><button class="btn" data-act="connectInvite">Connect</button></div>')+'<h1>Build your mission prep plan.</h1><p class="muted">Pick the goals you want to work on. You can change anything later. Your dad can see your goals and progress, and you will review them together each Sunday.</p>'+
  '<div class="field"><label for="obn">Your first name</label><input type="text" id="obn" value="'+esc(S.core.name||'Mac')+'" placeholder="First name" autocomplete="given-name"></div>'+
- '<div class="field"><label for="obb">Book of Mormon chapters you have already read (about)</label><input type="number" id="obb" min="0" max="'+BOM_TOTAL+'" value="'+(S.core.bomStart||0)+'"></div>';
+ '<div class="field"><label for="obb">Book of Mormon chapters you have already read (about)</label><input type="number" id="obb" min="0" max="'+BOM_TOTAL+'" value="'+(S.core.bomStart||0)+'"></div>'+
+ '<div class="field"><label for="obp">My purpose (optional)</label><textarea id="obp" rows="2" placeholder="Imagine the last day of your mission. Who do you want to be?">'+esc(S.core.purpose||'')+'</textarea></div>'+
+ '<p class="small muted">After you start, tap each goal on the Goals tab to add a plan. A goal is the destination and a plan is the route.</p>';
  AREAS.forEach(function(ar){
   h+='<div><div class="area-h" style="--c:'+areaColor(ar.k)+';margin-bottom:8px"><span class="dot"></span>'+ar.n+'</div>'+PRESETS[ar.k].map(function(p,i){var on=!!ob.sel[ar.k+i];
    return '<button class="pick" style="--c:'+areaColor(ar.k)+'" data-act="obPick" data-key="'+ar.k+i+'" aria-pressed="'+on+'"><span class="box">'+ico('check')+'</span><span><span class="g-t" style="display:block">'+esc(p.title)+'</span><span class="g-s">'+esc(cadence(p))+'</span></span></button>';}).join('')+'</div>';
@@ -1140,17 +1232,20 @@ var A={
   try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}catch(e){}
   Promise.all(p).then(done,done);setTimeout(done,3000);
  },
+ tgPlan:function(el){if(!sonWrite())return;var i=el.dataset.i,o;if(el.dataset.k==='wp'){o=weekRW(el.dataset.wk);o.wp=o.wp||{};if(o.wp[i])delete o.wp[i];else o.wp[i]=1;touch('log-'+monthKey(el.dataset.wk));render();}else{var date=ui.date||todayStr();o=dayRW(date);o.pl=o.pl||{};if(o.pl[i])delete o.pl[i];else o.pl[i]=1;saveDay(date);}},
  connectInvite:function(){var i=$('#icc');connectCode(i&&i.value);},
  exportData:function(){copyText(JSON.stringify({core:S.core,cfg:S.cfg,logs:S.logs}));},
  obPick:function(el){ob.sel[el.dataset.key]=ob.sel[el.dataset.key]?0:1;var n=$('#obn'),b=$('#obb'),nv=n&&n.value,bv=b&&b.value;render();if(nv!=null)$('#obn').value=nv;if(bv!=null)$('#obb').value=bv;},
  obStart:function(){
   var name=$('#obn').value.trim();if(!name){toast('Add your first name first.');$('#obn').focus();return;}
-  S.core.name=name;S.core.bomStart=Math.max(0,Math.min(BOM_TOTAL,parseInt($('#obb').value,10)||0));S.core.startDate=todayStr();S.core.onboarded=true;
+  S.core.name=name;S.core.bomStart=Math.max(0,Math.min(BOM_TOTAL,parseInt($('#obb').value,10)||0));S.core.startDate=todayStr();S.core.onboarded=true;S.core.purpose=($('#obp')&&$('#obp').value.trim())||S.core.purpose||'';
   AREAS.forEach(function(a){PRESETS[a.k].forEach(function(p,i){if(ob.sel[a.k+i]){var g={id:uid(),title:p.title,area:a.k,kind:p.kind,target:p.kind==='daily'?7:(p.target||1),unit:p.unit||'',step:p.step||1,due:'',created:todayStr()};if(p.special)g.special=p.special;S.core.goals.push(g);}});});
   ui.runOb=false;ui.tab='today';touch('core');render();
  }
 };
 var I={
+ purpose:function(el){if(!sonWrite())return;S.core.purpose=el.value;touch('core');},
+ dayf:function(el){if(!sonWrite())return;var d=dayRW(el.dataset.date);d[el.dataset.f]=el.value;touch('log-'+monthKey(el.dataset.date));},
  top:function(el){if(!sonWrite())return;var date=ui.date||todayStr(),d=dayRW(date),i=+el.dataset.i;d.top=d.top||[];d.top[i]=d.top[i]||{t:'',d:false};d.top[i].t=el.value;touch('log-'+monthKey(date));render();},
  tomTop:function(el){if(!sonWrite())return;var date=el.dataset.date,d=dayRW(date),i=+el.dataset.i;d.top=d.top||[];d.top[i]=d.top[i]||{t:'',d:false};d.top[i].t=el.value;touch('log-'+monthKey(date));},
  wk:function(el){if(!sonWrite())return;var wk=el.dataset.wk,w=weekRW(wk);w[el.dataset.f]=el.value;touch('log-'+monthKey(wk));},
