@@ -10,7 +10,7 @@ Installable mission-prep web app for Mac, with a Dad admin view. Static app in `
 
 ## One-time setup after the first deploy
 1. Workers & Pages > KV > Create namespace `measured-kv`.
-2. Pages project > Settings > Bindings > Add > KV namespace. Variable name `KV`, pick `measured-kv`. Do this for Production.
+2. The KV binding is declared in `wrangler.toml` (binding `KV`). If you create a new namespace, put its ID there. (Alternative: add it by hand in Pages > Settings > Bindings and delete the `kv_namespaces` block.)
 3. Pages project > Settings > Variables and Secrets > add two secrets for Production: `MAC_TOKEN` and `DAD_TOKEN` (any long random strings, 16+ characters, letters, digits, `-` and `_` only).
 4. Redeploy once so the bindings take effect (Deployments > Retry deployment).
 
